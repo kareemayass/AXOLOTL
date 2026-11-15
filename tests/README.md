@@ -19,4 +19,12 @@ upstream/dependency imports, dependency check and installed-source verification.
 Neither suite restores models or establishes scientific validity. Future
 asset-backed integration and approved scientific validation must remain opt-in,
 outside ordinary test discovery, and must report missing assets as unrun rather
-than passing. Do not add the next AnnData-inspection milestone here.
+than passing.
+
+The read-only H5AD inspector's tests additionally require the lightweight
+`[inspect]` extra with `environment/inspection.txt` constraints. They construct
+small, explicitly synthetic dense/sparse/nullable/raw/link fixtures in temporary
+directories. They test hashes, ordered fingerprints, privacy, bounded reads,
+output isolation, malformed inputs and original byte/mtime preservation. No
+manuscript file is accessed. The same complete unittest command works in the
+separate inspection environment; UNAGI and its legacy dependencies are not needed.

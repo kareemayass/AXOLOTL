@@ -3,8 +3,8 @@
 AXOLOTL is a computational biology research project for biologically constrained
 therapeutic trajectory optimization and perturbation discovery in single-cell
 latent spaces. This repository currently provides package and environment
-foundations only. It does not implement scientific methodology or research-data
-inspection, restore manuscript models, or run experiments.
+foundations and read-only H5AD structural inspection. It does not implement
+scientific methodology, restore manuscript models, or run experiments.
 
 The provisional distribution is `axolotl-research` (`0.0.0.dev0`); its import
 namespace is `axolotl`. The unrelated PyPI `axolotl` LLM trainer must not be
@@ -60,6 +60,79 @@ python3 "$repo/scripts/check_environment.py" --spec-only
 See [environment/README.md](environment/README.md) for integrity and external-root
 details, [tests/README.md](tests/README.md) for test boundaries, and
 [AGENTS.md](AGENTS.md) for the contributor contract.
+
+## Lightweight local H5AD inspection
+
+This operation needs **h5py and NumPy only**, not UNAGI, AnnData, PyTorch, JAX or
+the legacy environment. Use a separate external environment. The lightweight
+profile was tested on Linux x86_64 with Python 3.10.22; the following macOS/local
+commands must first be validated on the researcher's machine. They do not imply
+that macOS, Apple Silicon or the manuscript dataset was tested in Codex Cloud.
+
+From this repository checkout, with `uv` installed:
+
+```bash
+inspect_env="$HOME/.venvs/axolotl-inspect"
+uv python install 3.10.22
+uv venv --python 3.10.22 "$inspect_env"
+uv pip install --python "$inspect_env/bin/python" \
+  --constraint environment/inspection.txt --only-binary h5py,numpy '.[inspect]'
+"$inspect_env/bin/python" -m unittest discover -s tests -v
+"$inspect_env/bin/axolotl-inspect-h5ad" --help
+```
+
+Use a new environment path if that location is already in use. Build-tool
+requirements come from pyproject.toml; the HDF5/NumPy constraints are independent
+of the unchanged legacy CPU lock. Binary-wheel availability depends on the
+local macOS/Python/architecture combination; installation fails rather than
+silently requiring a local HDF5 build when no compatible wheel is available.
+
+After the synthetic software tests pass locally, provide the actual path
+explicitly and choose a new report directory outside every Git checkout:
+
+```bash
+input_h5ad="/absolute/path/to/original/dataset.h5ad"
+mkdir -p "$HOME/axolotl-reports"
+report_dir="$HOME/axolotl-reports/ipf-inspection-$(date +%Y%m%d-%H%M%S)"
+"$inspect_env/bin/axolotl-inspect-h5ad" "$input_h5ad" --output-dir "$report_dir"
+```
+
+This writes `report.json` and `summary.txt` exclusively; an existing output
+directory is rejected. No report is written beside the input automatically.
+Without `--output-dir`, JSON goes to stdout and the human summary to stderr.
+Shell redirection is the caller's responsibility and can overwrite files;
+prefer the exclusive directory option. The reusable API is
+`axolotl.inspect_h5ad.inspect_h5ad(path, ...)`.
+
+The inspector records file size/SHA256, encoding, shapes/dtypes/storage, metadata
+missingness and label-free categorical aggregates, ordered identifier hashes,
+raw/layers/arrays/graphs/uns structure, software versions and name-based candidate
+fields. It explicitly checks `spliced` and `unspliced` even if another listing is
+truncated. Names establish neither latent semantics, counts nor velocity
+suitability. Expression normalization/preprocessing is never inferred.
+
+By default dense X is not read. Add `--scan-x` for an extra bounded numerical
+scan of X; `--chunk-mib 4` controls numeric block/cache size. Dense nonzeros are
+counted exactly (NaNs count as nonzero). Sparse stored entries and optional
+stored-nonzero-value counts are **not** a canonical matrix nonzero count: zeros,
+duplicate indices and cancellation may be present. No sparse densification or
+canonicalization occurs. Layers and raw X receive structural inspection only.
+
+External/soft links are not followed; virtual datasets, external raw storage,
+custom-filter payloads and oversized storage chunks are not read for values.
+Traversal/field/cardinality limits and unsupported encodings are explicit in the
+JSON. Variable-length strings and HDF5 internals mean the numeric chunk budget
+is not a strict total-process RAM limit. File hashing reads all input bytes;
+metadata columns/identifiers are scanned in batches. Concurrent input changes
+detected through stat identity/size/mtime/ctime cause failure.
+
+Reports omit input paths/names, identifier/annotation values, category labels
+and nested uns keys. Counts and whole-sequence fingerprints remain sensitive
+provenance, not an anonymization guarantee. Schema names are retained to make
+the inventory useful; review them locally before sharing if the source embeds
+private identifiers in field names. No report is automatically uploaded.
+Legacy/unsupported encodings are reported as unavailable or fail explicitly;
+no pickle loader or scientific fallback is used.
 
 ## Upstream and research assets
 
