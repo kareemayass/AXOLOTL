@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools==69.5.1", "wheel==0.48.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "axolotl-research"
+version = "0.0.0.dev0"
+description = "AXOLOTL computational biology research software"
+readme = "README.md"
+requires-python = ">=3.10,<3.11"
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["axolotl*"]
