@@ -1,0 +1,22 @@
+{
+  "repository": "https://github.com/mcgilldinglab/UNAGI",
+  "commit": "ebea44a519adf24c8c243cbb6487373f1cb4d60d",
+  "distribution": "scUNAGI",
+  "version": "0.5.10",
+  "baseline_status": "provisional_development_not_final_publication",
+  "python": "3.10.22",
+  "uv": "0.13.6",
+  "platform": "Linux x86_64 CPU",
+  "lock_sha256": "6b8b1c417d8cd709c8e8d8db0ed0790f4ccb5054529f927502bdce0abbc1532e",
+  "input_sha256": "143e4f77e81e150aa73b95c03a857cf9d53822f40b6784f8d567868e713e2560",
+  "source_manifest_sha256": "692aee7ff5f11457eb1b3ce6f8a7f228fc5770aab4d7dfa1004de1cfa026c0ed",
+  "selected_source_files": 55,
+  "package_files": 48,
+  "expected_imports": 48,
+  "required_license_notices": [
+    "LICENSE.txt",
+    "LICENSE-LEGACY.txt",
+    "LICENSE-NONCOMMERCIAL.txt"
+  ],
+  "source_scope": "Unmodified package/build/license files and five packaged reference resources; excludes experimental datasets, checkpoints, notebooks and generated results."
+}

@@ -1,0 +1,75 @@
+# Verified CPU environment
+
+This specification preserves the reviewed Linux x86_64 CPU environment. Its
+supported interpreter is CPython **3.10.22**, managed by **uv 0.13.6**. No
+macOS/Apple Silicon/CUDA/HPC compatibility claim is made.
+
+| File | Role |
+| --- | --- |
+| `python-version` | Exact interpreter pin |
+| `cpu-linux-x86_64.in` | Unchanged reviewed upstream requirements and compatibility constraints |
+| `cpu-linux-x86_64.lock` | Unchanged exact versions and artifact SHA256 hashes |
+| `unagi-source-files.tsv` | Unchanged 55-file selector: Git blob hash, bytes, relative path |
+| `unagi-provenance.json` | Exact source/specification identities and provisional baseline status |
+| `assets-manifest.example.json` | Generic technical template only; no actual asset inventory |
+
+The dependency lock SHA256 must remain:
+
+```text
+6b8b1c417d8cd709c8e8d8db0ed0790f4ccb5054529f927502bdce0abbc1532e
+```
+
+Its generation comment retains historical absolute paths; they are not executable
+path dependencies. Do not regenerate or edit the lock as part of routine setup.
+The scripts verify its digest, the requirements input and source manifest before
+installation, and verify installed dependency versions afterward. Changes to any
+pin or reviewed hash require an intentional compatibility review.
+
+## Portable software installation
+
+From any directory:
+
+```bash
+bash /path/to/AXOLOTL/scripts/setup_cpu.sh --env-root /external/dedicated/environment
+```
+
+`--env-root` overrides `AXOLOTL_ENV_ROOT`. Relative values resolve against the
+invocation's working directory; absolute values are recommended for repeatable
+commands. The root must be disjoint from the checkout, including through
+symlinks. An empty root is initialized with an ownership marker; unrelated
+non-empty roots and escaping managed-directory symlinks are rejected. Keep the
+marker and do not manually repurpose the directory.
+
+The root retains `python/`, `venv/`, `bin/`, `uv-cache/`, `source-verified/` and
+writable validation caches. It contains software, not manuscript assets. Paths
+are resolved relative to the script/checkouts and this explicit root, with no
+Codex/developer path fallback. The setup uses reviewed build tools, no dependency
+resolution outside the hash-locked sync, then `--no-deps --no-build-isolation`
+for the two local packages. Refresh removes unreviewed extra distributions.
+
+The source selector preserves unchanged upstream code, its five packaged
+reference resources and license/build files. Every fetched file is length- and
+Git-blob-verified before writing; modified existing files fail validation rather
+than being repaired. Interrupted downloads/writes may leave a failed file that
+needs review; the next run must not silently replace it. No full Git clone,
+experimental asset, notebook or model checkpoint is fetched.
+
+`check_environment.py` verifies exact pins, selected environment/interpreter,
+UNAGI source and installed package hashes, installed upstream license notices,
+AXOLOTL package ownership, dependency consistency and all 48 previous imports.
+It configures writable uv-independent scientific-library caches under the root
+and defaults import-check BLAS/OpenMP thread counts to two unless explicitly set.
+These settings affect only the validation subprocess; they do not select an
+experimental device, latent definition or numerical method.
+
+No services, CUDA, Java/iDREM or research-data access are required. Upstream
+deprecation warnings can remain; do not suppress them to claim validation.
+
+## External research roots
+
+Future explicitly authorized operations may use `AXOLOTL_ASSET_ROOT`,
+`AXOLOTL_RUN_ROOT` and `AXOLOTL_SCRATCH_ROOT` for separate immutable inputs,
+derived runs and disposable work. These setup helpers do not access those roots
+or implement a research configuration loader. Keep real manifests and resolved
+run configurations there, not in this directory. No package architecture for
+AnnData inspection or scientific methodology is implemented yet.

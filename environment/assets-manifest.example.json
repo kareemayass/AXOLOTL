@@ -1,0 +1,54 @@
+{
+  "schema_version": "0.1-template",
+  "record_status": "template_not_an_actual_asset_manifest",
+  "bundle_id": "example-study",
+  "path_root_variable": "AXOLOTL_ASSET_ROOT",
+  "bundle_relative_path": "example-study",
+  "source": {
+    "description": null,
+    "retrieval_date": null,
+    "source_manifest_sha256": null
+  },
+  "licensing": {
+    "data_terms": null,
+    "checkpoint_terms": null,
+    "human_data_use_conditions": null
+  },
+  "artifacts": [
+    {
+      "id": "dataset",
+      "path": "original/dataset.h5ad",
+      "role": "research_input",
+      "size_bytes": null,
+      "sha256": null,
+      "verification_status": "unverified"
+    },
+    {
+      "id": "checkpoint",
+      "path": "original/model_save/model.pth",
+      "role": "original_checkpoint",
+      "size_bytes": null,
+      "sha256": null,
+      "verification_status": "unverified",
+      "deserialization_authorized": false
+    },
+    {
+      "id": "model-config",
+      "path": "original/model_save/config.json",
+      "role": "original_model_configuration",
+      "size_bytes": null,
+      "sha256": null,
+      "verification_status": "unverified"
+    }
+  ],
+  "model": {
+    "checkpoint_artifact_id": "checkpoint",
+    "configuration_artifact_id": "model-config",
+    "experiment_source_commit": null,
+    "ordered_features_sha256": null,
+    "preprocessing_provenance": null,
+    "latent_definition": null,
+    "compatibility_status": "unverified"
+  },
+  "derivatives": []
+}

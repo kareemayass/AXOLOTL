@@ -218,3 +218,33 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# AXOLOTL: research artifacts and outputs remain external to Git.
+/data/
+/datasets/
+/assets/
+/results/
+/outputs/
+/runs/
+/checkpoints/
+/models/
+/research_notes/
+/literature/
+/notebooks/
+*.ipynb
+*.h5ad
+*.h5
+*.hdf5
+*.npy
+*.npz
+*.pkl
+*.pickle
+*.pkl.gz
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bam
+*.bai
+*.cram
+*.crai
