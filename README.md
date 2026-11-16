@@ -134,6 +134,121 @@ private identifiers in field names. No report is automatically uploaded.
 Legacy/unsupported encodings are reported as unavailable or fail explicitly;
 no pickle loader or scientific fallback is used.
 
+## Local biological characterization
+
+`axolotl-characterize-h5ad` uses the same separate lightweight inspection
+environment. It requires neither UNAGI nor its training dependencies. From the
+reviewed checkout, install the updated entry point without changing either
+dependency specification:
+
+```bash
+inspect_env="$HOME/.venvs/axolotl-inspect"
+uv pip install --python "$inspect_env/bin/python" \
+  --constraint environment/inspection.txt --only-binary h5py,numpy \
+  --reinstall-package axolotl-research '.[inspect]'
+"$inspect_env/bin/python" -m unittest discover -s tests -v
+"$inspect_env/bin/axolotl-characterize-h5ad" --help
+```
+
+For a fresh environment, first follow the Python 3.10.22 environment creation
+commands above. macOS execution of this new operation and actual manuscript
+data characterization remain local validation tasks; Linux synthetic tests
+do not establish either result.
+
+Set the input and explicitly approved cell-type mapping locally. `final.ident`
+is provisional, not automatically selected or biologically validated. The
+operation requires `--cell-type-column` even when that field exists. Subject,
+sample and library defaults below reflect the researcher-supplied column names,
+not an inference of their biological meaning.
+
+```bash
+input_h5ad="/absolute/path/to/original/dataset.h5ad"
+# Set cell_type_column to the explicitly approved field before continuing.
+# Accepted fields: stage, Disease.Ident, final.ident, ident, name.simple, leiden.
+: "${cell_type_column:?Set the explicitly approved cell-type obs column}"
+mkdir -p "$HOME/axolotl-reports"
+report_dir="$HOME/axolotl-reports/ipf-characterization-$(date +%Y%m%d-%H%M%S)"
+"$inspect_env/bin/axolotl-characterize-h5ad" "$input_h5ad" \
+  --cell-type-column "$cell_type_column" \
+  --subject-column Subject.ID --sample-column Sample.ID \
+  --library-column Library.Ident \
+  --reference-artifact-cells 231423 --manuscript-cells 231477 \
+  --output-dir "$report_dir"
+```
+
+The two reference counts record the researcher-reported artifact/manuscript
+discrepancy (54 cells), separately from the observations actually counted in
+the input. Its cause remains unresolved. They neither assert that an arbitrary
+input is the manuscript artifact nor enforce filtering to a reference size.
+
+The new external directory contains `characterization.json`, `summary.txt`,
+`cell_type_by_stage.json`, `disease_status_by_stage.json`,
+`subjects_per_cell_type_stage.json`, and, if available, `gene_inventory.tsv`.
+Tables use explicitly named `left`/`right` labels: cell type/stage or disease
+status/stage; subject counts use cell type/stage, with stage marginals in the
+full report. Existing directories and destinations inside Git are rejected.
+The gene TSV preserves original order and both strings exactly (including
+duplicates, case, whitespace and version suffixes); position is zero-based,
+and `features_is_missing` distinguishes encoded missingness from literal empty
+strings. Missing `var/features` produces a partial report without a fabricated
+inventory. A TSV reader must honor standard CSV quoting for tabs/newlines.
+
+The six requested annotation fields retain their original observed values in
+aggregate counts and cross-tabulations. Subject, sample and library values are
+used directly for internal grouping; there is no individual identifier hashing,
+label collision detection, suppression or category transformation. Reports do
+not export individual subject/sample/library/cell records or per-cell numerical
+results. Empty strings remain literal values and are flagged; only encoded
+missingness is missing. Association checks report missingness and conflicting
+parent assignments without assuming that a sample is a subject or that stages
+mean clinical time. Research data and outputs remain outside Git, and applicable
+data-use and sharing permissions still govern access and redistribution.
+
+Numeric characterization supports the verified CSR X representation, scans
+stored entries and validates all pointers/indices without densifying,
+canonicalizing or changing the file. Duplicate CSR indices are legal; stored
+entries are not a canonical nonzero count. Sign counts include infinities;
+finite ranges and exact integer-valued checks exclude nonfinite entries.
+Per-cell float64 sums include all stored entries and implicit-zero rows;
+finite sums receive NumPy linear quartiles and population standard deviation,
+with nonfinite sums separately counted. `obsm/z` receives shape, finite-value
+and per-coordinate population variance checks (streaming Chan moments,
+finite values only, ddof=0). These descriptions do not establish preprocessing
+or latent semantics. UMAP comparison reports exact coordinate equality with
+paired NaNs treated equal, separately from dtype-and-byte equality. It does
+not align observations or apply a numerical tolerance.
+
+`--chunk-mib 4` bounds numeric reads/cache, not total RAM: O(cells + identifier
+cardinality) metadata, pointers and a cell-sum vector are retained, plus gene
+strings. Variable-length strings and HDF5 internals can exceed that budget.
+Unsupported encodings/representations and unsafe
+storage are unavailable or fail, never silently substituted. The same external
+link, virtual-storage, filter and original-file preservation guards as the
+structural inspector apply. A partial report is diagnostic evidence, not a
+successful biological validation. No model loading or scientific method is run.
+
+Reports record input SHA256/size, ordered identifier fingerprints, mappings,
+software versions and characterizer source hash. Retain code/environment
+provenance alongside the report, outside Git, from the reviewed checkout:
+
+```bash
+(set -C
+git rev-parse HEAD > "$report_dir/axolotl-commit.txt"
+git status --porcelain > "$report_dir/axolotl-working-state.txt"
+git diff --binary > "$report_dir/axolotl-working-diff.patch"
+shasum -a 256 environment/inspection.txt environment/cpu-linux-x86_64.lock \
+  environment/unagi-provenance.json > "$report_dir/specification-sha256.txt"
+uv pip freeze --python "$inspect_env/bin/python" > "$report_dir/installed-packages.txt"
+)
+```
+
+Retain the exact executed command locally as well. If the checkout is dirty,
+`git diff` does not include untracked files; retain the reviewed source files
+separately or execute a reviewed committed version. The reviewed UNAGI source
+pin is recorded for provenance only; UNAGI is not executed. Real reports and
+gene inventories must remain outside this repository. No original manuscript
+asset has been inspected by this operation in Codex Cloud.
+
 ## Upstream and research assets
 
 UNAGI ([McGill Ding Lab](https://github.com/mcgilldinglab/UNAGI)) remains external
