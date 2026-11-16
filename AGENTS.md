@@ -39,6 +39,9 @@ AXOLOTL is a publication-oriented computational biology project for biologically
 
 ## Coding and configuration
 
+- Apply proportional engineering: prefer conventional, readable scientific Python and add complexity only when it directly supports scientific correctness, reproducibility, computational efficiency, maintainability or a concrete data-use obligation. Do not build speculative infrastructure or defensive abstractions for hypothetical requirements.
+- Use original subject, sample, library and biological annotation values internally when grouping research data. Preserve biological categories exactly; do not add per-identifier hashing for grouping, collision-based suppression or privacy-specific label transformations without an explicit requirement. Characterization reports should remain aggregate, without unnecessary individual-level exports. Read-only asset handling, external data/output storage, confidentiality and applicable access/sharing permissions remain mandatory.
+
 - Use the `src/axolotl` package and the approved `pyproject.toml`. Use snake_case for new modules/functions/variables, PascalCase for classes, UPPER_SNAKE_CASE for constants, four-space indentation and explicit imports. Preserve upstream names only when necessary at an integration boundary.
 - Prefer small functions, explicit inputs/outputs, type hints at public boundaries and concise NumPy-style docstrings describing shapes, mutations, errors and mathematical semantics. Avoid wildcard imports, hidden global state, `sys.path` modification and speculative frameworks or empty scientific modules.
 - Separate I/O/configuration from numerical operations when actual functionality requires it. Avoid import-time side effects and hardcoded machine, developer, Codex, GPU or scratch paths.

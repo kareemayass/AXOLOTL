@@ -15,6 +15,7 @@ inspect = ["h5py>=3.12,<4", "numpy>=1.26,<3"]
 
 [project.scripts]
 axolotl-inspect-h5ad = "axolotl.inspect_h5ad:main"
+axolotl-characterize-h5ad = "axolotl.characterize_h5ad:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

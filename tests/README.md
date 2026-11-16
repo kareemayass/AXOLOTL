@@ -28,3 +28,12 @@ directories. They test hashes, ordered fingerprints, privacy, bounded reads,
 output isolation, malformed inputs and original byte/mtime preservation. No
 manuscript file is accessed. The same complete unittest command works in the
 separate inspection environment; UNAGI and its legacy dependencies are not needed.
+
+`test_characterization.py` adds explicitly synthetic six-cell CSR/annotation
+fixtures. Tests cover aggregate replication/cross-tab counts, missing and
+conflicting identifier associations, required cell-type mappings, exact
+biological category preservation, unchanged input bytes/timestamps, ordered fingerprints,
+exact gene exports and missingness, CSR validity and numerical descriptors,
+bounded oversized-row reads, latent variance, exact UMAP comparisons, unsafe
+links, malformed inputs and exclusive external outputs. No real manuscript
+annotations, identifiers, expression values or experimental results are used.
