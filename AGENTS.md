@@ -1,6 +1,8 @@
 # AXOLOTL contributor and agent instructions
 
-AXOLOTL is a publication-oriented computational biology project for biologically constrained therapeutic trajectory optimization and perturbation discovery in single-cell latent spaces. These instructions govern work in this repository. They are AXOLOTL-specific requirements, not a statement of Ding Lab-wide policy.
+AXOLOTL (Anchored Exploration of Latent Trajectories for Therapeutic Learning) is a publication-oriented computational biology framework for learning continuous trajectories between cellular populations and using the associated transcriptional changes to guide inverse therapeutic discovery.
+
+The initial application uses UNAGI's latent representations and perturbation framework, but AXOLOTL is developed as an independent, modular research software package. These instructions govern work in this repository and are AXOLOTL-specific requirements, not a statement of Ding Lab-wide policy.
 
 ## Scientific authority and scope
 
@@ -37,6 +39,48 @@ AXOLOTL is a publication-oriented computational biology project for biologically
 - Do not choose among UNAGI's trainer, posterior-mean, mean-plus-standard-deviation or sampled latent representations. Record the exact upstream path/formula used by an approved experiment and keep stored manuscript coordinates distinct from recomputed coordinates.
 - Keep package imports lightweight and free of data loading, model construction, training, filesystem writes, network access and global random-seed changes. Import upstream modules only where the implemented operation needs them.
 
+## Framework architecture and modular development
+
+- Develop AXOLOTL as a modular, API-driven research software package rather than a collection of experiment-specific scripts or an extension of UNAGI.
+- Each computational module must have a defined responsibility, explicit input and output contracts, a standardized public interface, encapsulated implementation details and independently testable functionality.
+- Modules must communicate through public interfaces rather than relying on one another's internal implementations. Use dependency injection and composition where they enable interchangeable computational methods and controlled experimental comparisons.
+- Standardize the computational operations exposed by a module rather than prescribing its internal representation or implementation.
+- Keep core computational modules independent of representation-learning architectures, latent dimensionality, population sizes, gene counts, biological annotations and dataset-specific assumptions. Isolate model-specific functionality at integration boundaries.
+- Standardize on PyTorch for core tensor operations and automatic differentiation. Computational-backend independence is not a requirement.
+- Maintain unidirectional dependencies between foundational computational modules and their downstream consumers. Avoid circular dependencies.
+- Separate core numerical implementations from model adapters, experimental configurations and experiment execution logic.
+
+### Intended computational modules
+
+| Module | Responsibility |
+|---|---|
+| Geometry | Define and evaluate geometric measurements in latent space |
+| Optimal Transport | Construct population couplings and sample endpoint pairs |
+| Trajectory Learning | Learn conditional interpolants and population-level vector fields |
+| Transcriptional Transition | Segment trajectories, decode intermediate states and characterize transcriptional changes |
+| Inverse Intervention | Infer gene modulations and nominate candidate interventions |
+| Evaluation | Validate individual components and experimental pipelines |
+
+These are intended architectural boundaries, not finalized implementation specifications.
+
+### Incremental development
+
+Develop foundational modules independently before integrating their downstream consumers.
+
+For each module:
+
+1. Establish the mathematical and functional specification.
+2. Define its public interface and dependencies.
+3. Implement the approved computational methods.
+4. Validate mathematical correctness and interface compatibility.
+5. Document usage and limitations.
+6. Integrate downstream consumers when their specifications are established.
+
+Store approved module specifications under `docs/specifications/`. Treat them as authoritative for the relevant implementation.
+
+The absence of biological datasets or pretrained checkpoints must not prevent development of modules that do not mathematically depend on them.
+
+Do not create empty scientific modules, speculative interfaces or implementations for future components whose requirements have not been established.
 ## Coding and configuration
 
 - Apply proportional engineering: prefer conventional, readable scientific Python and add complexity only when it directly supports scientific correctness, reproducibility, computational efficiency, maintainability or a concrete data-use obligation. Do not build speculative infrastructure or defensive abstractions for hypothetical requirements.
