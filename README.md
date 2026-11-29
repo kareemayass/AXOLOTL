@@ -1,10 +1,10 @@
 # AXOLOTL
 
-AXOLOTL is a computational biology research project for biologically constrained
-therapeutic trajectory optimization and perturbation discovery in single-cell
-latent spaces. This repository currently provides package and environment
-foundations and read-only H5AD structural inspection. It does not implement
-scientific methodology, restore manuscript models, or run experiments.
+AXOLOTL is a publication-oriented computational biology project for
+biologically constrained therapeutic trajectory optimization and perturbation
+discovery in single-cell latent spaces. This repository currently provides
+package and environment foundations, read-only H5AD inspection and
+characterization, and local Euclidean and isotropic RBF geometry.
 
 The provisional distribution is `axolotl-research` (`0.0.0.dev0`); its import
 namespace is `axolotl`. The unrelated PyPI `axolotl` LLM trainer must not be
@@ -60,6 +60,38 @@ python3 "$repo/scripts/check_environment.py" --spec-only
 See [environment/README.md](environment/README.md) for integrity and external-root
 details, [tests/README.md](tests/README.md) for test boundaries, and
 [AGENTS.md](AGENTS.md) for the contributor contract.
+
+## Local geometry
+
+Use the approved CPU environment for PyTorch and scikit-learn. The geometry
+module has no UNAGI runtime dependency. All coordinates and tangents use
+the final tensor axis. Leading axes broadcast.
+
+```python
+import torch
+from axolotl.geometry import EuclideanGeometry, RBFConfig, RBFGeometry
+
+# Synthetic software example. These settings describe no research experiment.
+angles = torch.linspace(0, torch.pi, 36, dtype=torch.float64)
+states = torch.stack((angles.cos(), angles.sin()), dim=-1)
+tangent = torch.tensor([1.0, 0.0], dtype=states.dtype)
+config = RBFConfig(
+    n_centroids=3, kappa=1.0, epsilon=0.05, learning_rate=0.05,
+    max_epochs=80, batch_size=12, seed=17,
+)
+
+q_euclidean = EuclideanGeometry().squared_norm(states, tangent)
+geometry = RBFGeometry.fit(states, config=config)
+mean_on_curve = geometry.squared_norm(states, tangent).mean()
+off_curve = geometry.squared_norm(torch.zeros_like(tangent), tangent)
+
+restored = RBFGeometry.from_state_dict(geometry.state_dict())
+```
+
+Both geometries also expose `norm(z, v)` and `inner_product(z, u, v)`.
+The fitted state dict includes centroids, precisions, weights, epsilon and
+fitting metadata. See the [geometry specification](docs/specifications/geometry.md)
+for numerical contracts, provenance and fitting behavior.
 
 ## Lightweight local H5AD inspection
 

@@ -26,8 +26,8 @@ The read-only H5AD inspector's tests additionally require the lightweight
 small, explicitly synthetic dense/sparse/nullable/raw/link fixtures in temporary
 directories. They test hashes, ordered fingerprints, privacy, bounded reads,
 output isolation, malformed inputs and original byte/mtime preservation. No
-manuscript file is accessed. The same complete unittest command works in the
-separate inspection environment; UNAGI and its legacy dependencies are not needed.
+manuscript file is accessed. The same unittest command works in the separate inspection environment,
+where geometry tests are skipped if their dependencies are absent.
 
 `test_characterization.py` adds explicitly synthetic six-cell CSR/annotation
 fixtures. Tests cover aggregate replication/cross-tab counts, missing and
@@ -37,3 +37,16 @@ exact gene exports and missingness, CSR validity and numerical descriptors,
 bounded oversized-row reads, latent variance, exact UMAP comparisons, unsafe
 links, malformed inputs and exclusive external outputs. No real manuscript
 annotations, identifiers, expression values or experimental results are used.
+
+`test_geometry.py` checks local metric identities, explicit matrix agreement,
+broadcasting, gradients, deterministic seeded fitting under controlled CPU
+conditions, degenerate-cluster errors, and fitted-state round trips. Its
+synthetic semicircle tests movement costs on and off the curve. The geometry
+evaluation checks require PyTorch, and fitting checks additionally require
+scikit-learn. For controlled CPU thread counts, run from the checkout with
+the approved interpreter.
+
+```bash
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  "$env_root/venv/bin/python" -m unittest discover -s tests -p test_geometry.py -v
+```
