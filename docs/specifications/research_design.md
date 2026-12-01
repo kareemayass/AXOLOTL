@@ -20,6 +20,17 @@ representation, solver settings for IPF, any use of minibatch coupling and
 the identity evaluation protocol require separate resolution. Scientific
 evaluation follows implementation and software validation.
 
+## Population correspondence for restored couplings
+
+The experiment layer must preserve and verify the mapping from restored OT
+positional indices to the original ordered cellular populations before
+gathering endpoints. Future experiment artifacts must retain or verify the
+ordered source and target cell identifiers, population membership and ordering
+fingerprints, latent representation identity and coordinate fingerprints, and
+dataset provenance. Reuse existing fingerprinting infrastructure where
+applicable. The core OT and interpolant modules operate on tensors and
+positions, leaving these checks to the future experiment layer.
+
 ## Pipeline
 
 1. Latent representation
