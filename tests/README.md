@@ -56,3 +56,14 @@ OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
 plans to check costs, marginals, solver failures, sample frequencies, and
 restoration of sparse and dense couplings. Cost and sampling tests require
 PyTorch. Solver tests also require POT from the approved CPU lock.
+
+`test_conditional_interpolant.py` compares analytical and finite-difference
+velocities with the JVP, checks fixed validation and best-state restoration,
+and uses a synthetic RBF semicircle to check integrated energy, unchanged
+geometry and coupling probabilities, seeded training and state restoration.
+Run the synthetic checks from the checkout in the managed CPU environment.
+
+```bash
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  "$env_root/venv/bin/python" -m unittest discover -s tests -p test_conditional_interpolant.py -v
+```

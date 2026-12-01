@@ -1,11 +1,12 @@
 # AXOLOTL
 
-AXOLOTL is a publication-oriented computational biology project for
-biologically constrained therapeutic trajectory optimization and perturbation
-discovery in single-cell latent spaces. This repository currently provides
-package and environment foundations, read-only H5AD inspection and
-characterization, local Euclidean and isotropic RBF geometry, and balanced
-optimal transport.
+AXOLOTL (Anchored Exploration of Latent Trajectories for Therapeutic Learning)
+is a publication-oriented computational biology framework for learning
+continuous trajectories between cellular populations and using associated
+transcriptional changes to guide inverse therapeutic discovery. The repository
+currently provides read-only H5AD inspection and characterization, Euclidean
+and isotropic RBF geometry, balanced optimal transport, and conditional
+interpolants.
 
 The provisional distribution is `axolotl-research` (`0.0.0.dev0`); its import
 namespace is `axolotl`. The unrelated PyPI `axolotl` LLM trainer must not be
@@ -122,6 +123,44 @@ To supply a different cost, call `solver.solve(cost)` or pass
 sizes and the caller's generator, and returns pairs in the original
 population index space. See the [OT specification](docs/specifications/optimal_transport.md)
 and [research design](docs/specifications/research_design.md).
+
+## Conditional interpolants
+
+Use `LinearInterpolant` for analytical paths or fit a `LearnedInterpolant`
+under a supplied geometry and a fixed coupling. Time has no coordinate axis.
+Use `position_and_velocity` to evaluate both outputs together.
+
+```python
+import torch
+
+from axolotl.conditional_interpolant import (
+    InterpolantConfig, LearnedInterpolant, TrainingConfig, fit_interpolant,
+)
+from axolotl.geometry import EuclideanGeometry
+from axolotl.optimal_transport import ExactOT, global_coupling
+
+# Synthetic software example. These settings describe no research experiment.
+source = torch.tensor([[0.0, 0.0], [1.0, 0.0]], dtype=torch.float64)
+target = torch.tensor([[0.0, 1.0], [1.0, 1.0]], dtype=source.dtype)
+coupling = global_coupling(source, target, solver=ExactOT(100, 1e-12, 1))
+model = LearnedInterpolant(
+    InterpolantConfig(latent_dim=2, seed=17, hidden_dims=(16, 16)),
+    device=source.device, dtype=source.dtype,
+)
+config = TrainingConfig(
+    batch_size=8, learning_rate=0.01, max_steps=20, validation_frequency=5,
+    validation_samples=32, patience=2, min_improvement=0.0, seed=23,
+)
+report = fit_interpolant(
+    model, source, target, geometry=EuclideanGeometry(), coupling=coupling,
+    config=config,
+)
+restored = LearnedInterpolant.from_state_dict(model.export_state())
+position, velocity = restored.position_and_velocity(source.new_tensor(0.5), source, target)
+```
+
+See the [conditional interpolant specification](docs/specifications/conditional_interpolant.md)
+for training, reproducibility and tensor contracts.
 
 ## Lightweight local H5AD inspection
 
