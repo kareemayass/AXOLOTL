@@ -50,3 +50,9 @@ the approved interpreter.
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
   "$env_root/venv/bin/python" -m unittest discover -s tests -p test_geometry.py -v
 ```
+
+
+`test_optimal_transport.py` uses synthetic populations and analytic transport
+plans to check costs, marginals, solver failures, sample frequencies, and
+restoration of sparse and dense couplings. Cost and sampling tests require
+PyTorch. Solver tests also require POT from the approved CPU lock.

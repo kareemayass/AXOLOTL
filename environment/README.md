@@ -7,17 +7,20 @@ macOS/Apple Silicon/CUDA/HPC compatibility claim is made.
 | File | Role |
 | --- | --- |
 | `python-version` | Exact interpreter pin |
-| `cpu-linux-x86_64.in` | Unchanged reviewed upstream requirements and compatibility constraints |
-| `cpu-linux-x86_64.lock` | Unchanged exact versions and artifact SHA256 hashes |
+| `cpu-linux-x86_64.in` | Reviewed CPU requirements and compatibility constraints |
+| `cpu-linux-x86_64.lock` | Exact versions and artifact SHA256 hashes |
 | `unagi-source-files.tsv` | Unchanged 55-file selector: Git blob hash, bytes, relative path |
 | `unagi-provenance.json` | Exact source/specification identities and provisional baseline status |
 | `assets-manifest.example.json` | Generic technical template only; no actual asset inventory |
 
-The dependency lock SHA256 must remain:
+The approved dependency lock SHA256 is shown below.
 
 ```text
-6b8b1c417d8cd709c8e8d8db0ed0790f4ccb5054529f927502bdce0abbc1532e
+289b60111b21d8f387877adff689aaf988fc486e42bead78f4a27ae69bc886a6
 ```
+
+The approved POT 0.9.6.post1 addition pins one CPython 3.10 Linux x86_64
+wheel and retains all previous version and artifact pins.
 
 Its generation comment retains historical absolute paths; they are not executable
 path dependencies. Do not regenerate or edit the lock as part of routine setup.
