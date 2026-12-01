@@ -86,3 +86,6 @@ setuptools==69.5.1
 # Undeclared upstream dependency of UNAGI.utils.evaluate.
 scib==1.1.5
 scikit-misc==0.3.1
+
+# Numerical backend for balanced optimal transport.
+pot==0.9.6.post1

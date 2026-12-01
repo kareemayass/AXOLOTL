@@ -4,7 +4,8 @@ AXOLOTL is a publication-oriented computational biology project for
 biologically constrained therapeutic trajectory optimization and perturbation
 discovery in single-cell latent spaces. This repository currently provides
 package and environment foundations, read-only H5AD inspection and
-characterization, and local Euclidean and isotropic RBF geometry.
+characterization, local Euclidean and isotropic RBF geometry, and balanced
+optimal transport.
 
 The provisional distribution is `axolotl-research` (`0.0.0.dev0`); its import
 namespace is `axolotl`. The unrelated PyPI `axolotl` LLM trainer must not be
@@ -33,7 +34,7 @@ or containing the checkout, and non-empty directories it does not own. Leave
 the previously verified environment intact rather than pointing this migration
 at it.
 
-Setup verifies the unchanged dependency lock and UNAGI manifest, installs the
+Setup verifies the reviewed dependency lock and UNAGI manifest, installs the
 exact interpreter/dependencies, fetches only pinned external UNAGI package and
 reference resources, installs UNAGI and AXOLOTL, and validates dependencies,
 source/license integrity and all 48 upstream/dependency imports. It does not
@@ -93,6 +94,35 @@ The fitted state dict includes centroids, precisions, weights, epsilon and
 fitting metadata. See the [geometry specification](docs/specifications/geometry.md)
 for numerical contracts, provenance and fitting behavior.
 
+## Optimal transport
+
+The approved CPU environment includes POT. Use a caller-owned CPU PyTorch
+generator to sample paired positions. Exact OT takes a float64 CPU cost
+matrix. Log-domain Sinkhorn also accepts float32 and requires explicit
+regularization and a stopping threshold.
+
+```python
+import torch
+from axolotl.optimal_transport import Coupling, ExactOT, global_coupling
+
+# Synthetic software example. These settings describe no research experiment.
+source = torch.tensor([[0.0], [2.0]], dtype=torch.float64)
+target = torch.tensor([[0.0], [1.0], [2.0]], dtype=torch.float64)
+solver = ExactOT(max_iterations=100, marginal_tolerance=1e-12, num_threads=1)
+coupling = global_coupling(source, target, solver=solver)
+generator = torch.Generator(device="cpu").manual_seed(17)
+source_ids, target_ids = coupling.sample(256, generator=generator)
+z_source, z_target = source[source_ids], target[target_ids]
+
+restored = Coupling.from_state_dict(coupling.state_dict())
+```
+
+To supply a different cost, call `solver.solve(cost)` or pass
+`cost_function` to a strategy. `minibatch_coupling` takes independent subset
+sizes and the caller's generator, and returns pairs in the original
+population index space. See the [OT specification](docs/specifications/optimal_transport.md)
+and [research design](docs/specifications/research_design.md).
+
 ## Lightweight local H5AD inspection
 
 This operation needs **h5py and NumPy only**, not UNAGI, AnnData, PyTorch, JAX or
@@ -115,7 +145,7 @@ uv pip install --python "$inspect_env/bin/python" \
 
 Use a new environment path if that location is already in use. Build-tool
 requirements come from pyproject.toml; the HDF5/NumPy constraints are independent
-of the unchanged legacy CPU lock. Binary-wheel availability depends on the
+of the managed CPU lock. Binary-wheel availability depends on the
 local macOS/Python/architecture combination; installation fails rather than
 silently requiring a local HDF5 build when no compatible wheel is available.
 
