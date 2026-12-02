@@ -6,6 +6,7 @@ from math import isfinite
 import torch
 from torch import Tensor
 
+from .._training_inputs import training_streams, validate_populations
 from ..geometry import Geometry
 from ..optimal_transport import Coupling
 from .model import Interpolant, LearnedInterpolant, LinearInterpolant, _validate_seed
@@ -39,8 +40,12 @@ class TrainingConfig:
 
 
 def _sample_batch(
-    source: Tensor, target: Tensor, coupling: Coupling, count: int,
-    pair_generator: torch.Generator, time_generator: torch.Generator,
+    source: Tensor,
+    target: Tensor,
+    coupling: Coupling,
+    count: int,
+    pair_generator: torch.Generator,
+    time_generator: torch.Generator,
 ) -> tuple[Tensor, Tensor, Tensor]:
     source_indices, target_indices = coupling.sample(count, generator=pair_generator)
     time = torch.rand(count, device=source.device, dtype=source.dtype, generator=time_generator)
@@ -48,7 +53,9 @@ def _sample_batch(
 
 
 def _energy(
-    model: Interpolant, geometry: Geometry, batch: tuple[Tensor, Tensor, Tensor],
+    model: Interpolant,
+    geometry: Geometry,
+    batch: tuple[Tensor, Tensor, Tensor],
 ) -> Tensor:
     position, velocity = model.position_and_velocity(*batch)
     return geometry.squared_norm(position, velocity)
@@ -56,8 +63,11 @@ def _energy(
 
 @torch.no_grad()
 def _validation_energy(
-    model: Interpolant, geometry: Geometry, samples: tuple[Tensor, Tensor, Tensor],
-    batch_size: int, step: int,
+    model: Interpolant,
+    geometry: Geometry,
+    samples: tuple[Tensor, Tensor, Tensor],
+    batch_size: int,
+    step: int,
 ) -> float:
     total = samples[0].new_zeros(())
     count = len(samples[0])
@@ -72,29 +82,15 @@ def _validation_energy(
     return value
 
 
-def _validate_populations(
-    model: LearnedInterpolant, source: Tensor, target: Tensor, coupling: Coupling,
-) -> None:
-    parameter = next(model.parameters())
-    for name, states, positions in (
-        ("source", source, coupling.source_positions), ("target", target, coupling.target_positions),
-    ):
-        if not isinstance(states, Tensor) or states.layout != torch.strided:
-            raise TypeError(f"{name} must be a dense tensor")
-        if states.ndim != 2 or not len(states) or states.shape[1] != model.config.latent_dim:
-            raise ValueError(f"{name} must have nonempty shape (population, latent_dim)")
-        if states.device != parameter.device or states.dtype != parameter.dtype:
-            raise ValueError(f"{name} must share network dtype and device")
-        if not torch.isfinite(states).all():
-            raise ValueError(f"{name} states must be finite")
-        if positions.max().item() >= len(states):
-            raise ValueError(f"Coupling {name} positions exceed the supplied population")
-
-
 @torch.enable_grad()
 def fit_interpolant(
-    model: LearnedInterpolant, source: Tensor, target: Tensor, *,
-    geometry: Geometry, coupling: Coupling, config: TrainingConfig,
+    model: LearnedInterpolant,
+    source: Tensor,
+    target: Tensor,
+    *,
+    geometry: Geometry,
+    coupling: Coupling,
+    config: TrainingConfig,
 ) -> dict:
     """Fit in place, restore the best validation state and return its training report.
 
@@ -103,16 +99,25 @@ def fit_interpolant(
     """
     if torch.is_inference_mode_enabled():
         raise RuntimeError("Interpolant fitting requires inference mode to be disabled")
-    _validate_populations(model, source, target, coupling)
-    source, target = source.detach(), target.detach()
-    seeds = [(config.seed + offset) % 2**63 for offset in range(4)]
-    train_pairs, train_times, val_pairs, val_times = (
-        torch.Generator(device=device).manual_seed(seed)
-        for device, seed in zip(("cpu", source.device, "cpu", source.device), seeds)
+    validate_populations(
+        source,
+        target,
+        coupling,
+        latent_dim=model.config.latent_dim,
+        parameter=next(model.parameters()),
     )
-    validation = _sample_batch(source, target, coupling, config.validation_samples, val_pairs, val_times)
+    source, target = source.detach(), target.detach()
+    seeds, (train_pairs, train_times, val_pairs, val_times) = training_streams(
+        config.seed,
+        source.device,
+    )
+    validation = _sample_batch(
+        source, target, coupling, config.validation_samples, val_pairs, val_times
+    )
     model.eval()
-    linear_energy = _validation_energy(LinearInterpolant(), geometry, validation, config.batch_size, 0)
+    linear_energy = _validation_energy(
+        LinearInterpolant(), geometry, validation, config.batch_size, 0
+    )
     initial_energy = _validation_energy(model, geometry, validation, config.batch_size, 0)
     validation_history = [{"step": 0, "energy": initial_energy}]
     training_history = []
@@ -156,13 +161,19 @@ def fit_interpolant(
     optimizer.zero_grad(set_to_none=True)
     model.eval()
     report = {
-        "config": asdict(config), "training_history": training_history,
-        "validation_history": validation_history, "linear_validation_energy": linear_energy,
-        "best_step": best_step, "best_validation_energy": best_energy,
-        "steps_completed": step, "stopping_reason": stopping_reason,
+        "config": asdict(config),
+        "training_history": training_history,
+        "validation_history": validation_history,
+        "linear_validation_energy": linear_energy,
+        "best_step": best_step,
+        "best_validation_energy": best_energy,
+        "steps_completed": step,
+        "stopping_reason": stopping_reason,
         "runtime": {
-            "torch_version": str(torch.__version__), "device": str(source.device),
-            "dtype": str(source.dtype), "generator_seeds": seeds,
+            "torch_version": str(torch.__version__),
+            "device": str(source.device),
+            "dtype": str(source.dtype),
+            "generator_seeds": seeds,
             "torch_threads": torch.get_num_threads(),
             "torch_interop_threads": torch.get_num_interop_threads(),
             "deterministic_debug_mode": torch.get_deterministic_debug_mode(),

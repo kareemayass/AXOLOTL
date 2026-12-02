@@ -4,9 +4,9 @@ AXOLOTL (Anchored Exploration of Latent Trajectories for Therapeutic Learning)
 is a publication-oriented computational biology framework for learning
 continuous trajectories between cellular populations and using associated
 transcriptional changes to guide inverse therapeutic discovery. The repository
-currently provides read-only H5AD inspection and characterization, Euclidean
-and isotropic RBF geometry, balanced optimal transport, conditional
-interpolants, and metric flow matching.
+provides Euclidean and isotropic RBF geometry, balanced optimal transport,
+conditional interpolants, metric flow matching, ODE integration, and
+trajectory segmentation.
 
 The provisional distribution is `axolotl-research` (`0.0.0.dev0`); its import
 namespace is `axolotl`. The unrelated PyPI `axolotl` LLM trainer must not be
@@ -62,6 +62,27 @@ python3 "$repo/scripts/check_environment.py" --spec-only
 See [environment/README.md](environment/README.md) for integrity and external-root
 details, [tests/README.md](tests/README.md) for test boundaries, and
 [AGENTS.md](AGENTS.md) for the contributor contract.
+
+## Python linting and formatting
+
+Ruff 0.14.14 is pinned in [environment/dev-tools.txt](environment/dev-tools.txt).
+Install it in a separate external environment using the managed Python
+interpreter. From the repository root, set `ruff_env` to a new external path.
+
+```bash
+uv venv --python "$env_root/venv/bin/python" "$ruff_env"
+uv pip install --python "$ruff_env/bin/python" --no-deps -r environment/dev-tools.txt
+ruff="$ruff_env/bin/ruff"
+
+"$ruff" check .
+"$ruff" check --diff .      # Review proposed fixes first.
+"$ruff" check --fix .      # Apply the reviewed safe fixes.
+"$ruff" format .
+"$ruff" format --check .
+```
+
+Ruff checks repository Python sources, scripts and tests. The managed
+UNAGI checkout remains external, and ignored build outputs are excluded.
 
 ## Local geometry
 
@@ -239,194 +260,6 @@ The result retains individual speeds and arc lengths, normalized population
 progress, and boundary times and states. See the
 [segmentation specification](docs/specifications/trajectory_segmentation.md).
 
-## Lightweight local H5AD inspection
-
-This operation needs **h5py and NumPy only**, not UNAGI, AnnData, PyTorch, JAX or
-the legacy environment. Use a separate external environment. The lightweight
-profile was tested on Linux x86_64 with Python 3.10.22; the following macOS/local
-commands must first be validated on the researcher's machine. They do not imply
-that macOS, Apple Silicon or the manuscript dataset was tested in Codex Cloud.
-
-From this repository checkout, with `uv` installed:
-
-```bash
-inspect_env="$HOME/.venvs/axolotl-inspect"
-uv python install 3.10.22
-uv venv --python 3.10.22 "$inspect_env"
-uv pip install --python "$inspect_env/bin/python" \
-  --constraint environment/inspection.txt --only-binary h5py,numpy '.[inspect]'
-"$inspect_env/bin/python" -m unittest discover -s tests -v
-"$inspect_env/bin/axolotl-inspect-h5ad" --help
-```
-
-Use a new environment path if that location is already in use. Build-tool
-requirements come from pyproject.toml; the HDF5/NumPy constraints are independent
-of the managed CPU lock. Binary-wheel availability depends on the
-local macOS/Python/architecture combination; installation fails rather than
-silently requiring a local HDF5 build when no compatible wheel is available.
-
-After the synthetic software tests pass locally, provide the actual path
-explicitly and choose a new report directory outside every Git checkout:
-
-```bash
-input_h5ad="/absolute/path/to/original/dataset.h5ad"
-mkdir -p "$HOME/axolotl-reports"
-report_dir="$HOME/axolotl-reports/ipf-inspection-$(date +%Y%m%d-%H%M%S)"
-"$inspect_env/bin/axolotl-inspect-h5ad" "$input_h5ad" --output-dir "$report_dir"
-```
-
-This writes `report.json` and `summary.txt` exclusively; an existing output
-directory is rejected. No report is written beside the input automatically.
-Without `--output-dir`, JSON goes to stdout and the human summary to stderr.
-Shell redirection is the caller's responsibility and can overwrite files;
-prefer the exclusive directory option. The reusable API is
-`axolotl.inspect_h5ad.inspect_h5ad(path, ...)`.
-
-The inspector records file size/SHA256, encoding, shapes/dtypes/storage, metadata
-missingness and label-free categorical aggregates, ordered identifier hashes,
-raw/layers/arrays/graphs/uns structure, software versions and name-based candidate
-fields. It explicitly checks `spliced` and `unspliced` even if another listing is
-truncated. Names establish neither latent semantics, counts nor velocity
-suitability. Expression normalization/preprocessing is never inferred.
-
-By default dense X is not read. Add `--scan-x` for an extra bounded numerical
-scan of X; `--chunk-mib 4` controls numeric block/cache size. Dense nonzeros are
-counted exactly (NaNs count as nonzero). Sparse stored entries and optional
-stored-nonzero-value counts are **not** a canonical matrix nonzero count: zeros,
-duplicate indices and cancellation may be present. No sparse densification or
-canonicalization occurs. Layers and raw X receive structural inspection only.
-
-External/soft links are not followed; virtual datasets, external raw storage,
-custom-filter payloads and oversized storage chunks are not read for values.
-Traversal/field/cardinality limits and unsupported encodings are explicit in the
-JSON. Variable-length strings and HDF5 internals mean the numeric chunk budget
-is not a strict total-process RAM limit. File hashing reads all input bytes;
-metadata columns/identifiers are scanned in batches. Concurrent input changes
-detected through stat identity/size/mtime/ctime cause failure.
-
-Reports omit input paths/names, identifier/annotation values, category labels
-and nested uns keys. Counts and whole-sequence fingerprints remain sensitive
-provenance, not an anonymization guarantee. Schema names are retained to make
-the inventory useful; review them locally before sharing if the source embeds
-private identifiers in field names. No report is automatically uploaded.
-Legacy/unsupported encodings are reported as unavailable or fail explicitly;
-no pickle loader or scientific fallback is used.
-
-## Local biological characterization
-
-`axolotl-characterize-h5ad` uses the same separate lightweight inspection
-environment. It requires neither UNAGI nor its training dependencies. From the
-reviewed checkout, install the updated entry point without changing either
-dependency specification:
-
-```bash
-inspect_env="$HOME/.venvs/axolotl-inspect"
-uv pip install --python "$inspect_env/bin/python" \
-  --constraint environment/inspection.txt --only-binary h5py,numpy \
-  --reinstall-package axolotl-research '.[inspect]'
-"$inspect_env/bin/python" -m unittest discover -s tests -v
-"$inspect_env/bin/axolotl-characterize-h5ad" --help
-```
-
-For a fresh environment, first follow the Python 3.10.22 environment creation
-commands above. macOS execution of this new operation and actual manuscript
-data characterization remain local validation tasks; Linux synthetic tests
-do not establish either result.
-
-Set the input and explicitly approved cell-type mapping locally. `final.ident`
-is provisional, not automatically selected or biologically validated. The
-operation requires `--cell-type-column` even when that field exists. Subject,
-sample and library defaults below reflect the researcher-supplied column names,
-not an inference of their biological meaning.
-
-```bash
-input_h5ad="/absolute/path/to/original/dataset.h5ad"
-# Set cell_type_column to the explicitly approved field before continuing.
-# Accepted fields: stage, Disease.Ident, final.ident, ident, name.simple, leiden.
-: "${cell_type_column:?Set the explicitly approved cell-type obs column}"
-mkdir -p "$HOME/axolotl-reports"
-report_dir="$HOME/axolotl-reports/ipf-characterization-$(date +%Y%m%d-%H%M%S)"
-"$inspect_env/bin/axolotl-characterize-h5ad" "$input_h5ad" \
-  --cell-type-column "$cell_type_column" \
-  --subject-column Subject.ID --sample-column Sample.ID \
-  --library-column Library.Ident \
-  --reference-artifact-cells 231423 --manuscript-cells 231477 \
-  --output-dir "$report_dir"
-```
-
-The two reference counts record the researcher-reported artifact/manuscript
-discrepancy (54 cells), separately from the observations actually counted in
-the input. Its cause remains unresolved. They neither assert that an arbitrary
-input is the manuscript artifact nor enforce filtering to a reference size.
-
-The new external directory contains `characterization.json`, `summary.txt`,
-`cell_type_by_stage.json`, `disease_status_by_stage.json`,
-`subjects_per_cell_type_stage.json`, and, if available, `gene_inventory.tsv`.
-Tables use explicitly named `left`/`right` labels: cell type/stage or disease
-status/stage; subject counts use cell type/stage, with stage marginals in the
-full report. Existing directories and destinations inside Git are rejected.
-The gene TSV preserves original order and both strings exactly (including
-duplicates, case, whitespace and version suffixes); position is zero-based,
-and `features_is_missing` distinguishes encoded missingness from literal empty
-strings. Missing `var/features` produces a partial report without a fabricated
-inventory. A TSV reader must honor standard CSV quoting for tabs/newlines.
-
-The six requested annotation fields retain their original observed values in
-aggregate counts and cross-tabulations. Subject, sample and library values are
-used directly for internal grouping; there is no individual identifier hashing,
-label collision detection, suppression or category transformation. Reports do
-not export individual subject/sample/library/cell records or per-cell numerical
-results. Empty strings remain literal values and are flagged; only encoded
-missingness is missing. Association checks report missingness and conflicting
-parent assignments without assuming that a sample is a subject or that stages
-mean clinical time. Research data and outputs remain outside Git, and applicable
-data-use and sharing permissions still govern access and redistribution.
-
-Numeric characterization supports the verified CSR X representation, scans
-stored entries and validates all pointers/indices without densifying,
-canonicalizing or changing the file. Duplicate CSR indices are legal; stored
-entries are not a canonical nonzero count. Sign counts include infinities;
-finite ranges and exact integer-valued checks exclude nonfinite entries.
-Per-cell float64 sums include all stored entries and implicit-zero rows;
-finite sums receive NumPy linear quartiles and population standard deviation,
-with nonfinite sums separately counted. `obsm/z` receives shape, finite-value
-and per-coordinate population variance checks (streaming Chan moments,
-finite values only, ddof=0). These descriptions do not establish preprocessing
-or latent semantics. UMAP comparison reports exact coordinate equality with
-paired NaNs treated equal, separately from dtype-and-byte equality. It does
-not align observations or apply a numerical tolerance.
-
-`--chunk-mib 4` bounds numeric reads/cache, not total RAM: O(cells + identifier
-cardinality) metadata, pointers and a cell-sum vector are retained, plus gene
-strings. Variable-length strings and HDF5 internals can exceed that budget.
-Unsupported encodings/representations and unsafe
-storage are unavailable or fail, never silently substituted. The same external
-link, virtual-storage, filter and original-file preservation guards as the
-structural inspector apply. A partial report is diagnostic evidence, not a
-successful biological validation. No model loading or scientific method is run.
-
-Reports record input SHA256/size, ordered identifier fingerprints, mappings,
-software versions and characterizer source hash. Retain code/environment
-provenance alongside the report, outside Git, from the reviewed checkout:
-
-```bash
-(set -C
-git rev-parse HEAD > "$report_dir/axolotl-commit.txt"
-git status --porcelain > "$report_dir/axolotl-working-state.txt"
-git diff --binary > "$report_dir/axolotl-working-diff.patch"
-shasum -a 256 environment/inspection.txt environment/cpu-linux-x86_64.lock \
-  environment/unagi-provenance.json > "$report_dir/specification-sha256.txt"
-uv pip freeze --python "$inspect_env/bin/python" > "$report_dir/installed-packages.txt"
-)
-```
-
-Retain the exact executed command locally as well. If the checkout is dirty,
-`git diff` does not include untracked files; retain the reviewed source files
-separately or execute a reviewed committed version. The reviewed UNAGI source
-pin is recorded for provenance only; UNAGI is not executed. Real reports and
-gene inventories must remain outside this repository. No original manuscript
-asset has been inspected by this operation in Codex Cloud.
-
 ## Upstream and research assets
 
 UNAGI ([McGill Ding Lab](https://github.com/mcgilldinglab/UNAGI)) remains external
@@ -442,8 +275,7 @@ in complex diseases*, Nature Biomedical Engineering (2025),
 https://doi.org/10.1038/s41551-025-01423-7.
 
 Keep datasets, checkpoints, actual asset manifests, outputs and research notes
-outside Git on authorized storage. The committed manifest is a technical
-template, not a research inventory. No manuscript download, loading or training
+outside Git on authorized storage. No manuscript download, loading or training
 is authorized by these setup commands. Never use this legacy PyTorch environment
 to deserialize unverified checkpoints or silently enable `weights_only=False`
 or `allow_pickle=True`. A separately reviewed patched inspection environment is

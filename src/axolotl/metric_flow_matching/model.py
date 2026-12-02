@@ -24,8 +24,10 @@ class VelocityFieldConfig:
             raise ValueError("seed must be an integer in [0, 2**63)")
         if type(self.latent_dim) is not int or self.latent_dim <= 0:
             raise ValueError("latent_dim must be a positive integer")
-        if not isinstance(self.hidden_dims, tuple) or not self.hidden_dims or any(
-            type(width) is not int or width <= 0 for width in self.hidden_dims
+        if (
+            not isinstance(self.hidden_dims, tuple)
+            or not self.hidden_dims
+            or any(type(width) is not int or width <= 0 for width in self.hidden_dims)
         ):
             raise ValueError("hidden_dims must be a nonempty tuple of positive integers")
         if self.activation not in ("selu", "silu"):
@@ -61,7 +63,7 @@ class MLPVelocityField(VelocityField):
         widths = (config.latent_dim + 1, *config.hidden_dims, config.latent_dim)
         activation = nn.SELU if config.activation == "selu" else nn.SiLU
         layers: list[nn.Module] = []
-        for index, (n_in, n_out) in enumerate(zip(widths, widths[1:])):
+        for index, (n_in, n_out) in enumerate(zip(widths, widths[1:], strict=False)):
             layer = _Linear(n_in, n_out, device=device, dtype=dtype)
             bound = 1 / sqrt(n_in)
             with torch.no_grad():
@@ -92,13 +94,15 @@ class MLPVelocityField(VelocityField):
             shape = torch.broadcast_shapes(t.shape, z.shape[:-1])
         except RuntimeError as exc:
             raise ValueError("Time and state batch shapes must broadcast") from exc
-        return self.network(torch.cat((t.expand(shape).unsqueeze(-1),
-                                       z.expand(*shape, z.shape[-1])), dim=-1))
+        return self.network(
+            torch.cat((t.expand(shape).unsqueeze(-1), z.expand(*shape, z.shape[-1])), dim=-1)
+        )
 
     def export_state(self) -> dict:
         """Return an independent snapshot of model settings, weights and metadata."""
         return {
-            "version": 1, "config": asdict(self.config),
+            "version": 1,
+            "config": asdict(self.config),
             "parameters": {key: value.clone() for key, value in self.state_dict().items()},
             "training_metadata": deepcopy(self.training_metadata),
         }
@@ -115,7 +119,9 @@ class MLPVelocityField(VelocityField):
                 raise ValueError("Restored parameters must share dtype and device")
             if not torch.isfinite(tensor).all():
                 raise ValueError("Restored parameters must be finite")
-        model = cls(VelocityFieldConfig(**state["config"]), device=weight.device, dtype=weight.dtype)
+        model = cls(
+            VelocityFieldConfig(**state["config"]), device=weight.device, dtype=weight.dtype
+        )
         model.load_state_dict(parameters)
         model.training_metadata = deepcopy(state["training_metadata"])
         model.eval()

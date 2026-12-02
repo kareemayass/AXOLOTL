@@ -6,7 +6,9 @@ from math import isfinite
 from time import perf_counter
 
 import torch
-from torch import Tensor, nn
+from torch import Tensor
+
+from .._module_modes import evaluation_mode
 
 
 @dataclass(frozen=True)
@@ -70,8 +72,9 @@ class IntegrationResult:
 
 
 class _CheckedField:
-    def __init__(self, field: Callable[[Tensor, Tensor], Tensor], end_time: Tensor,
-                 max_steps: int | None) -> None:
+    def __init__(
+        self, field: Callable[[Tensor, Tensor], Tensor], end_time: Tensor, max_steps: int | None
+    ) -> None:
         self.field = field
         self.end_time = end_time
         self.max_steps = max_steps
@@ -80,17 +83,23 @@ class _CheckedField:
 
     def __call__(self, time: Tensor, states: Tensor) -> Tensor:
         if not (torch.isfinite(time) & (time >= 0) & (time <= self.end_time)):
-            raise IntegrationError(f"Solver evaluation outside the requested time interval: {time.item():g}")
+            raise IntegrationError(
+                f"Solver evaluation outside the requested time interval: {time.item():g}"
+            )
         if not torch.isfinite(states).all():
             raise IntegrationError("Solver produced a nonfinite internal state")
         self.evaluations += 1
         velocity = self.field(time, states)
         if (
-            not isinstance(velocity, Tensor) or velocity.layout != torch.strided
-            or velocity.shape != states.shape or velocity.dtype != states.dtype
+            not isinstance(velocity, Tensor)
+            or velocity.layout != torch.strided
+            or velocity.shape != states.shape
+            or velocity.dtype != states.dtype
             or velocity.device != states.device
         ):
-            raise IntegrationError("Velocity must be a dense tensor matching state shape, dtype and device")
+            raise IntegrationError(
+                "Velocity must be a dense tensor matching state shape, dtype and device"
+            )
         if not torch.isfinite(velocity).all():
             raise IntegrationError("Velocity field returned nonfinite values")
         return velocity
@@ -128,8 +137,12 @@ def _synchronize(device: torch.device) -> None:
 
 @torch.no_grad()
 def integrate(
-    *, vector_field: Callable[[Tensor, Tensor], Tensor], initial_states: Tensor, times: Tensor,
-    solver: Dopri5Config | RK4Config, batch_size: int | None = None,
+    *,
+    vector_field: Callable[[Tensor, Tensor], Tensor],
+    initial_states: Tensor,
+    times: Tensor,
+    solver: Dopri5Config | RK4Config,
+    batch_size: int | None = None,
 ) -> IntegrationResult:
     """Integrate a read-only field and assemble states in their original order.
 
@@ -151,7 +164,8 @@ def integrate(
         method = "dopri5"
         max_steps = solver.max_internal_steps
         kwargs = {
-            "rtol": solver.rtol, "atol": solver.atol,
+            "rtol": solver.rtol,
+            "atol": solver.atol,
             "options": {"first_step": times[-1], "step_t": times[-1:], "max_num_steps": max_steps},
         }
     elif isinstance(solver, RK4Config):
@@ -163,16 +177,11 @@ def integrate(
     else:
         raise TypeError("solver must be Dopri5Config or RK4Config")
 
-    modes = []
-    if isinstance(vector_field, nn.Module):
-        modes = [(module, module.training) for module in vector_field.modules()]
     batch_sizes, counts = [], []
     states = None if limit == n else initial_states.new_empty((len(times), n, d))
     _synchronize(times.device)
     started = perf_counter()
-    try:
-        if isinstance(vector_field, nn.Module):
-            vector_field.eval()
+    with evaluation_mode(vector_field):
         for start in range(0, n, limit):
             stop = min(start + limit, n)
             field = _CheckedField(vector_field, times[-1], max_steps)
@@ -180,12 +189,15 @@ def integrate(
             try:
                 integrated = (
                     torchdiffeq.odeint(field, batch, times, method=method, **kwargs)
-                    if len(times) > 1 else batch.unsqueeze(0)
+                    if len(times) > 1
+                    else batch.unsqueeze(0)
                 )
                 if not torch.isfinite(integrated).all():
                     raise IntegrationError("Solver returned nonfinite output states")
             except (AssertionError, IntegrationError) as exc:
-                raise IntegrationError(f"{method} failed for population rows [{start}, {stop}): {exc}") from exc
+                raise IntegrationError(
+                    f"{method} failed for population rows [{start}, {stop}): {exc}"
+                ) from exc
             if states is None:
                 states = integrated
             else:
@@ -193,15 +205,20 @@ def integrate(
                 del integrated
             batch_sizes.append(stop - start)
             counts.append(field.evaluations)
-    finally:
-        for module, training in modes:
-            module.training = training
     _synchronize(times.device)
     diagnostics = IntegrationDiagnostics(
-        method=method, solver=solver, population_size=n, latent_dim=d,
-        batch_size=limit, batch_sizes=tuple(batch_sizes), evaluations_per_batch=tuple(counts),
-        total_evaluations=sum(counts), cell_evaluations=sum(b * c for b, c in zip(batch_sizes, counts)),
-        runtime_seconds=perf_counter() - started, dtype=times.dtype, device=times.device,
+        method=method,
+        solver=solver,
+        population_size=n,
+        latent_dim=d,
+        batch_size=limit,
+        batch_sizes=tuple(batch_sizes),
+        evaluations_per_batch=tuple(counts),
+        total_evaluations=sum(counts),
+        cell_evaluations=sum(b * c for b, c in zip(batch_sizes, counts, strict=False)),
+        runtime_seconds=perf_counter() - started,
+        dtype=times.dtype,
+        device=times.device,
         backend_version=torchdiffeq.__version__,
     )
     return IntegrationResult(states, times, diagnostics)

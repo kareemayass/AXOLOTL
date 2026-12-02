@@ -4,6 +4,10 @@ from .model import Interpolant, InterpolantConfig, LearnedInterpolant, LinearInt
 from .training import TrainingConfig, fit_interpolant
 
 __all__ = [
-    "Interpolant", "InterpolantConfig", "LearnedInterpolant", "LinearInterpolant",
-    "TrainingConfig", "fit_interpolant",
+    "Interpolant",
+    "InterpolantConfig",
+    "LearnedInterpolant",
+    "LinearInterpolant",
+    "TrainingConfig",
+    "fit_interpolant",
 ]

@@ -11,7 +11,6 @@ macOS/Apple Silicon/CUDA/HPC compatibility claim is made.
 | `cpu-linux-x86_64.lock` | Exact versions and artifact SHA256 hashes |
 | `unagi-source-files.tsv` | Unchanged 55-file selector: Git blob hash, bytes, relative path |
 | `unagi-provenance.json` | Exact source/specification identities and provisional baseline status |
-| `assets-manifest.example.json` | Generic technical template only; no actual asset inventory |
 
 The approved dependency lock SHA256 is shown below.
 
@@ -49,7 +48,9 @@ writable validation caches. It contains software, not manuscript assets. Paths
 are resolved relative to the script/checkouts and this explicit root, with no
 Codex/developer path fallback. The setup uses reviewed build tools, no dependency
 resolution outside the hash-locked sync, then `--no-deps --no-build-isolation`
-for the two local packages. Refresh removes unreviewed extra distributions.
+for the two local packages. AXOLOTL's wheel is built offline from staged
+package sources using the managed interpreter. Existing checkout build
+directories are ignored. Refresh removes unreviewed extra distributions.
 
 The source selector preserves unchanged upstream code, its five packaged
 reference resources and license/build files. Every fetched file is length- and
@@ -69,21 +70,10 @@ experimental device, latent definition or numerical method.
 No services, CUDA, Java/iDREM or research-data access are required. Upstream
 deprecation warnings can remain; do not suppress them to claim validation.
 
-## Separate lightweight inspection profile
-
-`inspection.txt` constrains h5py/NumPy for the optional `[inspect]` installation.
-It does not extend or regenerate the legacy CPU lock, fetch UNAGI, or provide a
-checkpoint loader. The profile has been tested separately on Linux x86_64 with
-Python 3.10.22. macOS runtime validation must happen on the researcher's machine
-using the documented synthetic tests before inspecting the original dataset.
-Use the local commands in the root README; do not run the full CPU setup for
-this operation. No actual manuscript data was inspected in Codex Cloud.
-
 ## External research roots
 
 Future explicitly authorized operations may use `AXOLOTL_ASSET_ROOT`,
 `AXOLOTL_RUN_ROOT` and `AXOLOTL_SCRATCH_ROOT` for separate immutable inputs,
 derived runs and disposable work. These setup helpers do not access those roots
 or implement a research configuration loader. Keep real manifests and resolved
-run configurations there, not in this directory. The read-only H5AD inspector
-accepts explicit paths independently; no scientific methodology is implemented.
+run configurations there, outside the checkout.

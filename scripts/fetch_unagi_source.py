@@ -6,12 +6,10 @@ Only reviewed package/reference files are fetched. No research artifact is loade
 import argparse
 import hashlib
 import json
-from pathlib import Path, PurePosixPath
 import platform
 import re
-import sys
+from pathlib import Path, PurePosixPath
 from urllib.request import urlopen
-
 
 UNAGI_COMMIT = "ebea44a519adf24c8c243cbb6487373f1cb4d60d"
 PYTHON_VERSION = "3.10.22"
@@ -38,12 +36,15 @@ def read_manifest(path: Path) -> list[tuple[str, int, str]]:
         blob, size_text, name = fields
         size = int(size_text)
         parts = name.split("/")
-        if (not re.fullmatch(r"[0-9a-f]{40}", blob)
-                or not 0 <= size <= MAX_SOURCE_BYTES
-                or not name or "\\" in name
-                or PurePosixPath(name).is_absolute()
-                or any(part in ("", ".", "..") for part in parts)
-                or name in seen):
+        if (
+            not re.fullmatch(r"[0-9a-f]{40}", blob)
+            or not 0 <= size <= MAX_SOURCE_BYTES
+            or not name
+            or "\\" in name
+            or PurePosixPath(name).is_absolute()
+            or any(part in ("", ".", "..") for part in parts)
+            or name in seen
+        ):
             raise ValueError(f"Invalid or duplicate source manifest entry: {name!r}")
         entries.append((blob, size, name))
         seen.add(name)
@@ -64,13 +65,21 @@ def verify_specifications(repo: Path) -> dict:
             raise ValueError(f"Specification SHA256 mismatch: {name}")
     provenance = json.loads((env / "unagi-provenance.json").read_text())
     expected = {
-        "commit": UNAGI_COMMIT, "python": PYTHON_VERSION,
-        "uv": "0.13.6", "lock_sha256": LOCK_SHA256,
-        "input_sha256": INPUT_SHA256, "source_manifest_sha256": MANIFEST_SHA256,
-        "distribution": "scUNAGI", "version": "0.5.10",
-        "selected_source_files": 55, "package_files": 48, "expected_imports": 48,
+        "commit": UNAGI_COMMIT,
+        "python": PYTHON_VERSION,
+        "uv": "0.13.6",
+        "lock_sha256": LOCK_SHA256,
+        "input_sha256": INPUT_SHA256,
+        "source_manifest_sha256": MANIFEST_SHA256,
+        "distribution": "scUNAGI",
+        "version": "0.5.10",
+        "selected_source_files": 55,
+        "package_files": 48,
+        "expected_imports": 48,
         "required_license_notices": [
-            "LICENSE.txt", "LICENSE-LEGACY.txt", "LICENSE-NONCOMMERCIAL.txt",
+            "LICENSE.txt",
+            "LICENSE-LEGACY.txt",
+            "LICENSE-NONCOMMERCIAL.txt",
         ],
     }
     for key, value in expected.items():
@@ -101,12 +110,21 @@ def verify_root_marker(root: Path) -> None:
     """Reject unrelated roots rather than refresh another environment."""
     marker = root / ROOT_MARKER
     if marker.is_symlink() or json.loads(marker.read_text()) != {
-        "kind": "axolotl-cpu-environment", "schema_version": 1,
+        "kind": "axolotl-cpu-environment",
+        "schema_version": 1,
         "unagi_commit": UNAGI_COMMIT,
     }:
         raise ValueError("External environment ownership marker mismatch")
-    for name in ("venv", "source-verified", "uv-cache", "python", "bin", "cache",
-                 "matplotlib", "numba-cache"):
+    for name in (
+        "venv",
+        "source-verified",
+        "uv-cache",
+        "python",
+        "bin",
+        "cache",
+        "matplotlib",
+        "numba-cache",
+    ):
         child = root / name
         if child.is_symlink() or not child.resolve().is_relative_to(root.resolve()):
             raise ValueError(f"Managed environment directory is a symlink or escapes root: {name}")
@@ -121,16 +139,22 @@ def prepare_environment_root(root: Path) -> None:
         raise ValueError("Refusing non-empty external root without an AXOLOTL marker")
     root.mkdir(parents=True, exist_ok=True)
     with (root / ROOT_MARKER).open("x") as handle:
-        json.dump({"kind": "axolotl-cpu-environment", "schema_version": 1,
-                   "unagi_commit": UNAGI_COMMIT}, handle, indent=2)
+        json.dump(
+            {"kind": "axolotl-cpu-environment", "schema_version": 1, "unagi_commit": UNAGI_COMMIT},
+            handle,
+            indent=2,
+        )
         handle.write("\n")
 
 
 def checked_target(destination: Path, name: str) -> Path:
     """Keep manifest targets inside the designated external source tree."""
     target = destination / name
-    if (destination.is_symlink() or target.is_symlink()
-            or not target.resolve().is_relative_to(destination.resolve())):
+    if (
+        destination.is_symlink()
+        or target.is_symlink()
+        or not target.resolve().is_relative_to(destination.resolve())
+    ):
         raise ValueError(f"Source path escapes destination or is a symlink: {name}")
     return target
 
@@ -185,8 +209,9 @@ def main() -> None:
             prepare_environment_root(root)
         elif not args.validate_only:
             verify_root_marker(root)
-            fetch_source(root / "source-verified",
-                         read_manifest(repo / "environment/unagi-source-files.tsv"))
+            fetch_source(
+                root / "source-verified", read_manifest(repo / "environment/unagi-source-files.tsv")
+            )
         print(root)
     except (OSError, ValueError) as error:
         parser.exit(1, f"Environment setup error: {error}\n")

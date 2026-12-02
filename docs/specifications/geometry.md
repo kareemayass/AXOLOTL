@@ -6,7 +6,10 @@ whose values are symmetric positive definite matrices `G(z)`. The public
 computational primitive is `q_G(z, v) = vᵀ G(z) v`. Local norm is
 `sqrt(q_G(z, v))`; local inner product is
 `(q_G(z, u + v) - q_G(z, u - v)) / 4`. Implementations may use equivalent
-matrix-free formulas. The norm is nondifferentiable at zero tangent. The
+matrix-free formulas. Euclidean and isotropic RBF implementations use direct dot products.
+RBF divides by the same local denominator as the squared norm. This avoids
+cancellation when the input vectors have different magnitudes.
+The norm is nondifferentiable at zero tangent. The
 squared norm is differentiable in both inputs, including at zero tangent.
 
 ## Tensor contract
@@ -74,7 +77,9 @@ Centroids `(K, d)`, precisions `(K,)`, weights `(K,)` and scalar epsilon
 are detached PyTorch buffers. Evaluation needs none of the training data,
 clustering model or optimizer. The state dict includes fitting configuration
 and provenance when fitted through the factory. Restore a trusted state
-mapping with `RBFGeometry.from_state_dict` without rerunning fitting. Device
+mapping with `RBFGeometry.from_state_dict` without rerunning fitting. Standard PyTorch state loading, including via a
+parent module, validates new buffers in the destination dtype before writing
+the geometry. Invalid RBF parameters are rejected. Device
 mapping and trusted artifact loading belong to the caller. Record runtime
 versions, thread and determinism settings, input device/dtype, seed, resolved
 configuration and fitting diagnostics. A seed only establishes a repeatable

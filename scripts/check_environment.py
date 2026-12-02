@@ -6,15 +6,21 @@ import importlib
 import importlib.metadata
 import json
 import os
-from pathlib import Path
 import platform
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 from fetch_unagi_source import (
-    PYTHON_VERSION, read_manifest, repository_root, resolve_environment_root,
-    verify_blob, verify_root_marker, verify_source, verify_specifications,
+    PYTHON_VERSION,
+    read_manifest,
+    repository_root,
+    resolve_environment_root,
+    verify_blob,
+    verify_root_marker,
+    verify_source,
+    verify_specifications,
 )
 
 
@@ -42,16 +48,22 @@ def locked_versions(path: Path) -> dict[str, str]:
 
 def verify_versions(expected: dict[str, str], actual: dict[str, str]) -> None:
     """Reject missing, drifted and unexpected distributions."""
-    differences = {name: {"expected": version, "actual": actual.get(name)}
-                   for name, version in expected.items() if actual.get(name) != version}
+    differences = {
+        name: {"expected": version, "actual": actual.get(name)}
+        for name, version in expected.items()
+        if actual.get(name) != version
+    }
     extras = sorted(set(actual) - set(expected) - {"axolotl-research"})
     if differences or extras:
         raise ValueError(f"Installed distribution drift: {differences}; unexpected: {extras}")
 
 
 def import_names(entries: list[tuple[str, int, str]]) -> list[str]:
-    names = {".".join(Path(name).with_suffix("").parts).removesuffix(".__init__")
-             for _, _, name in entries if name.startswith("UNAGI/") and name.endswith(".py")}
+    names = {
+        ".".join(Path(name).with_suffix("").parts).removesuffix(".__init__")
+        for _, _, name in entries
+        if name.startswith("UNAGI/") and name.endswith(".py")
+    }
     return sorted(names) + ["jax", "numpyro", "scvi", "torchvision", "torchaudio"]
 
 
@@ -67,8 +79,9 @@ def check_runtime(repo: Path, root: Path, provenance: dict) -> dict:
     verify_source(root / "source-verified", entries)
     expected = locked_versions(repo / "environment/cpu-linux-x86_64.lock")
     expected["scunagi"] = provenance["version"]
-    actual = {canonical_name(d.metadata["Name"]): d.version
-              for d in importlib.metadata.distributions()}
+    actual = {
+        canonical_name(d.metadata["Name"]): d.version for d in importlib.metadata.distributions()
+    }
     verify_versions(expected, actual)
     dist = importlib.metadata.distribution("scUNAGI")
     for blob, size, name in entries:
@@ -77,21 +90,27 @@ def check_runtime(repo: Path, root: Path, provenance: dict) -> dict:
                 verify_blob(handle.read(size + 1), blob, size, name)
     for notice in provenance["required_license_notices"]:
         paths = [f for f in dist.files or [] if Path(f).name == notice]
-        if len(paths) != 1 or Path(dist.locate_file(paths[0])).read_bytes() != (
-                root / "source-verified" / notice).read_bytes():
+        if (
+            len(paths) != 1
+            or Path(dist.locate_file(paths[0])).read_bytes()
+            != (root / "source-verified" / notice).read_bytes()
+        ):
             raise ValueError(f"Installed upstream license notice mismatch: {notice}")
 
     package = importlib.import_module("axolotl")
     own_dist = importlib.metadata.distribution("axolotl-research")
     installed_init = Path(own_dist.locate_file("axolotl/__init__.py")).resolve()
-    if Path(package.__file__).resolve() != installed_init or hashlib.sha256(
-            installed_init.read_bytes()).digest() != hashlib.sha256(
-                (repo / "src/axolotl/__init__.py").read_bytes()).digest():
+    if (
+        Path(package.__file__).resolve() != installed_init
+        or hashlib.sha256(installed_init.read_bytes()).digest()
+        != hashlib.sha256((repo / "src/axolotl/__init__.py").read_bytes()).digest()
+    ):
         raise ValueError("AXOLOTL package ownership/source mismatch")
     subprocess.run(["uv", "pip", "check", "--python", sys.executable], check=True)
 
     for variable, directory in [
-        ("MPLCONFIGDIR", "matplotlib"), ("NUMBA_CACHE_DIR", "numba-cache"),
+        ("MPLCONFIGDIR", "matplotlib"),
+        ("NUMBA_CACHE_DIR", "numba-cache"),
         ("XDG_CACHE_HOME", "cache"),
     ]:
         os.environ[variable] = str(root / directory)
@@ -108,10 +127,15 @@ def check_runtime(repo: Path, root: Path, provenance: dict) -> dict:
         except Exception as error:
             failures.append({"module": name, "error": repr(error)})
             print(f"FAIL {name}: {error!r}", flush=True)
-    result = {"python": platform.python_version(), "unagi_commit": provenance["commit"],
-              "distributions": len(actual), "axolotl_version": own_dist.version,
-              "imports_passed": len(names) - len(failures), "imports_failed": failures,
-              "specifications_and_source_integrity": "verified"}
+    result = {
+        "python": platform.python_version(),
+        "unagi_commit": provenance["commit"],
+        "distributions": len(actual),
+        "axolotl_version": own_dist.version,
+        "imports_passed": len(names) - len(failures),
+        "imports_failed": failures,
+        "specifications_and_source_integrity": "verified",
+    }
     print(json.dumps(result), flush=True)
     if failures:
         raise ValueError("Upstream import checks failed")
@@ -121,8 +145,11 @@ def check_runtime(repo: Path, root: Path, provenance: dict) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--env-root", default=os.environ.get("AXOLOTL_ENV_ROOT"))
-    parser.add_argument("--spec-only", action="store_true",
-                        help="Verify retained specifications without importing scientific packages")
+    parser.add_argument(
+        "--spec-only",
+        action="store_true",
+        help="Verify retained specifications without importing scientific packages",
+    )
     args = parser.parse_args()
     try:
         repo = repository_root()

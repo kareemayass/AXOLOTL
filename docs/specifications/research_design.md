@@ -47,9 +47,12 @@ positional indices to the original ordered cellular populations before
 gathering endpoints. Future experiment artifacts must retain or verify the
 ordered source and target cell identifiers, population membership and ordering
 fingerprints, latent representation identity and coordinate fingerprints, and
-dataset provenance. Reuse existing fingerprinting infrastructure where
-applicable. The core OT and interpolant modules operate on tensors and
-positions, leaving these checks to the future experiment layer.
+dataset provenance. Experiment records also need source and retrieval identity,
+applicable data and checkpoint terms, human-data use permissions, artifact
+sizes and checksums, exact model configuration and preprocessing, and
+checkpoint verification and authorization status. Use a versioned ordered-identifier fingerprint when
+implementing those checks in the future experiment layer. The core OT and
+interpolant modules operate on tensors and positions.
 
 ## ODE sensitivity before IPF integration
 

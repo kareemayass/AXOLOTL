@@ -55,7 +55,11 @@ Minibatch and global couplings solve different problems. State mappings retain
 the probabilities, ordered positional maps back to the input populations,
 solver settings and diagnostics. Callers must retain the corresponding input
 population ordering or its identifiers separately. Restoring state does not
-run a solver. Persistence and external artifact handling are caller-owned.
+run a solver. Persistence and external artifact handling are caller-owned. Coupling
+state dictionaries expose shared read-only tensors and copied metadata.
+Editing a probability tensor in place can leave a previously prepared
+sampling CDF stale. Clone tensor entries before editing them and construct
+a new coupling from the modified state.
 
 ## Computational feasibility
 
