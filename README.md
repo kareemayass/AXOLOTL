@@ -194,6 +194,29 @@ Regression defaults to Euclidean. An explicit `geometry` enables metric
 weighting. Inference requires only the time and current latent state.
 See the [metric flow matching specification](docs/specifications/metric_flow_matching.md).
 
+## ODE integration
+
+Reconstruct ordered trajectories from a callable velocity field. The
+managed CPU environment includes the pinned torchdiffeq backend.
+
+```python
+import torch
+from axolotl.ode_integration import Dopri5Config, integrate
+
+# Synthetic software example.
+initial = torch.tensor([[0.0, 1.0], [2.0, -1.0]], dtype=torch.float64)
+result = integrate(
+    vector_field=lambda t, z: z.new_tensor([0.2, -0.1]).expand_as(z),
+    initial_states=initial, times=initial.new_tensor([0.0, 0.17, 0.5, 1.0]),
+    solver=Dopri5Config(rtol=1e-7, atol=1e-9, max_internal_steps=1000),
+    batch_size=1,
+)
+```
+
+Pass `RK4Config(step_size=...)` to select the fixed-step alternative.
+The result includes requested times, states and integration diagnostics.
+See the [ODE integration specification](docs/specifications/ode_integration.md).
+
 ## Lightweight local H5AD inspection
 
 This operation needs **h5py and NumPy only**, not UNAGI, AnnData, PyTorch, JAX or

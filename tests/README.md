@@ -77,3 +77,13 @@ synthetic RBF semicircle path. Run with the managed CPU interpreter.
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
   "$env_root/venv/bin/python" -m unittest discover -s tests -p test_metric_flow_matching.py -v
 ```
+
+`test_ode_integration.py` checks analytical solutions, time boundaries,
+population batching and preservation of model state. A single-pair synthetic
+semicircle checks integration of a fitted velocity field. In the managed
+CPU environment, run with:
+
+```bash
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  "$env_root/venv/bin/python" -m unittest discover -s tests -p test_ode_integration.py -v
+```

@@ -16,11 +16,12 @@ macOS/Apple Silicon/CUDA/HPC compatibility claim is made.
 The approved dependency lock SHA256 is shown below.
 
 ```text
-289b60111b21d8f387877adff689aaf988fc486e42bead78f4a27ae69bc886a6
+856557065267e9f135b98fb609d588a0ad276cd339e4090cad0ac8bb518b8ba4
 ```
 
 The approved POT 0.9.6.post1 addition pins one CPython 3.10 Linux x86_64
-wheel and retains all previous version and artifact pins.
+wheel. The approved torchdiffeq 0.2.5 addition pins its universal wheel.
+Both additions retain all other version and artifact pins.
 
 Its generation comment retains historical absolute paths; they are not executable
 path dependencies. Do not regenerate or edit the lock as part of routine setup.

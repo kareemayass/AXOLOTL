@@ -51,6 +51,14 @@ dataset provenance. Reuse existing fingerprinting infrastructure where
 applicable. The core OT and interpolant modules operate on tensors and
 positions, leaving these checks to the future experiment layer.
 
+## ODE sensitivity before IPF integration
+
+Before choosing IPF integration settings, assess sensitivity of trajectory
+outputs to adaptive solver tolerances, fixed internal step size and
+population batch size. Record the output grid and numerical diagnostics
+with the experiment provenance. Solver agreement and scientific trajectory
+evaluation are separate checks.
+
 ## Pipeline
 
 1. Latent representation
