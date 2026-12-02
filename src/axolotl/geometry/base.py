@@ -53,3 +53,8 @@ class EuclideanGeometry(Geometry):
         """Sum squared coordinates of v with zero positional gradient."""
         validate_tensors(z, v)
         return v.square().sum(dim=-1) + z[..., 0] * 0
+
+    def inner_product(self, z: Tensor, u: Tensor, v: Tensor) -> Tensor:
+        """Return the direct Euclidean dot product with zero positional gradient."""
+        validate_tensors(z, u, v)
+        return (u * v).sum(dim=-1) + z[..., 0] * 0

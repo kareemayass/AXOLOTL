@@ -62,6 +62,12 @@ The initialization stream uses the separate model seed. No global RNG is
 consumed. Results can vary across devices, library versions and kernel or
 thread configurations.
 
+On the pinned CPU runtime, seeds separated by 2^32 can produce identical
+draws. Offset-derived streams can also coincide across different base seeds.
+The report records resolved stream seeds in train-pair, train-time,
+validation-pair, validation-time order. Matched comparison arms retain
+the same seed mapping.
+
 ## State and computational cost
 
 `fit_interpolant` returns configuration, provenance, sampled training

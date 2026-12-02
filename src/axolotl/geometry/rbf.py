@@ -24,6 +24,17 @@ class RBFGeometry(Geometry):
     ) -> None:
         """Construct from centroids (K, d), precisions/weights (K,), scalar epsilon."""
         super().__init__()
+        self._validate_parameters(centroids, precisions, weights, epsilon)
+
+        self.register_buffer("centroids", centroids.detach().clone())
+        self.register_buffer("precisions", precisions.detach().clone())
+        self.register_buffer("weights", weights.detach().clone())
+        self.register_buffer("epsilon", epsilon.detach().clone())
+        self._fit_metadata: dict = {}
+
+    @staticmethod
+    def _validate_parameters(centroids: Tensor, precisions: Tensor, weights: Tensor,
+                             epsilon: Tensor) -> None:
         validate_tensors(centroids)
         if centroids.ndim != 2 or centroids.shape[0] == 0:
             raise ValueError("Centroids must have shape (K, d) with K > 0")
@@ -45,15 +56,39 @@ class RBFGeometry(Geometry):
         if not epsilon > 0 or not torch.isfinite(epsilon.reciprocal()):
             raise ValueError("epsilon and its reciprocal must be finite and positive")
 
-        self.register_buffer("centroids", centroids.detach().clone())
-        self.register_buffer("precisions", precisions.detach().clone())
-        self.register_buffer("weights", weights.detach().clone())
-        self.register_buffer("epsilon", epsilon.detach().clone())
-        self._fit_metadata: dict = {}
+    def _load_from_state_dict(
+        self, state_dict, prefix, local_metadata, strict, missing_keys, unexpected_keys, error_msgs,
+    ) -> None:
+        # This hook also runs when an enclosing module loads a prefixed state.
+        incoming = {}
+        converted = {}
+        for name in ("centroids", "precisions", "weights", "epsilon"):
+            destination = getattr(self, name)
+            value = state_dict.get(prefix + name, destination)
+            if not isinstance(value, Tensor) or value.shape != destination.shape:
+                error_msgs.append(f"Invalid RBF buffer {prefix + name}: expected shape {destination.shape}")
+                return
+            if value.layout != torch.strided or value.dtype not in (torch.float32, torch.float64):
+                error_msgs.append(f"Invalid RBF buffer {prefix + name}: expected a dense floating-point tensor")
+                return
+            if name == "weights" and (value < 0).any():
+                error_msgs.append(f"Invalid RBF buffer {prefix + name}: weights must be nonnegative")
+                return
+            incoming[name] = value
+            converted[name] = value.detach().to(destination)
+        try:
+            if (local_metadata.get("assign_to_params_buffers", False)
+                    or all(prefix + name in state_dict for name in incoming)):
+                self._validate_parameters(**incoming)
+            self._validate_parameters(**converted)
+        except (TypeError, ValueError) as exc:
+            error_msgs.append(f"Invalid RBF state at {prefix or '<root>'}: {exc}")
+            return
+        super()._load_from_state_dict(
+            state_dict, prefix, local_metadata, strict, missing_keys, unexpected_keys, error_msgs,
+        )
 
-    def squared_norm(self, z: Tensor, v: Tensor) -> Tensor:
-        """Return broadcast squared Euclidean norms divided by h(z) + epsilon."""
-        validate_tensors(z, v)
+    def _denominator(self, z: Tensor) -> Tensor:
         if z.shape[-1] != self.centroids.shape[-1]:
             raise ValueError("Latent dimension must match the fitted centroids")
         if z.device != self.centroids.device:
@@ -61,7 +96,19 @@ class RBFGeometry(Geometry):
         if z.dtype != self.centroids.dtype:
             raise TypeError("Evaluation inputs must match the fitted dtype")
         h = (_rbf_features(z, self.centroids, self.precisions) * self.weights).sum(dim=-1)
-        return v.square().sum(dim=-1) / (h + self.epsilon)
+        return h + self.epsilon
+
+    def squared_norm(self, z: Tensor, v: Tensor) -> Tensor:
+        """Return broadcast squared Euclidean norms divided by h(z) + epsilon."""
+        validate_tensors(z, v)
+        denominator = self._denominator(z)
+        return v.square().sum(dim=-1) / denominator
+
+    def inner_product(self, z: Tensor, u: Tensor, v: Tensor) -> Tensor:
+        """Return the direct dot product divided by the local RBF denominator."""
+        validate_tensors(z, u, v)
+        denominator = self._denominator(z)
+        return (u * v).sum(dim=-1) / denominator
 
     def get_extra_state(self) -> dict:
         """Return a copy of the fitting configuration and provenance."""

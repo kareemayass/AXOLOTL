@@ -6,7 +6,9 @@ from math import isfinite
 from time import perf_counter
 
 import torch
-from torch import Tensor, nn
+from torch import Tensor
+
+from .._module_modes import evaluation_mode
 
 
 @dataclass(frozen=True)
@@ -163,16 +165,11 @@ def integrate(
     else:
         raise TypeError("solver must be Dopri5Config or RK4Config")
 
-    modes = []
-    if isinstance(vector_field, nn.Module):
-        modes = [(module, module.training) for module in vector_field.modules()]
     batch_sizes, counts = [], []
     states = None if limit == n else initial_states.new_empty((len(times), n, d))
     _synchronize(times.device)
     started = perf_counter()
-    try:
-        if isinstance(vector_field, nn.Module):
-            vector_field.eval()
+    with evaluation_mode(vector_field):
         for start in range(0, n, limit):
             stop = min(start + limit, n)
             field = _CheckedField(vector_field, times[-1], max_steps)
@@ -193,9 +190,6 @@ def integrate(
                 del integrated
             batch_sizes.append(stop - start)
             counts.append(field.evaluations)
-    finally:
-        for module, training in modes:
-            module.training = training
     _synchronize(times.device)
     diagnostics = IntegrationDiagnostics(
         method=method, solver=solver, population_size=n, latent_dim=d,

@@ -1,28 +1,17 @@
 """Population velocity regression against frozen conditional supervision."""
 
-from contextlib import contextmanager
 from dataclasses import asdict
 from math import isfinite
 
 import torch
-from torch import Tensor, nn
+from torch import Tensor
 
+from .._module_modes import evaluation_mode
 from ..conditional_interpolant import Interpolant, TrainingConfig
+from .._training_inputs import training_streams, validate_populations
 from ..geometry import EuclideanGeometry, Geometry
 from ..optimal_transport import Coupling
 from .model import MLPVelocityField
-
-
-@contextmanager
-def _evaluation_mode(*modules: nn.Module):
-    modes = [(child, child.training) for module in modules for child in module.modules()]
-    try:
-        for module in modules:
-            module.eval()
-        yield
-    finally:
-        for child, mode in modes:
-            child.training = mode
 
 
 @torch.no_grad()
@@ -59,23 +48,6 @@ def _validation_loss(model, geometry, samples, batch_size):
     return total.item()
 
 
-def _validate_populations(model, source, target, coupling):
-    weight = next(model.parameters())
-    for name, states, indices in (
-        ("source", source, coupling.source_positions), ("target", target, coupling.target_positions),
-    ):
-        if not isinstance(states, Tensor) or states.layout != torch.strided:
-            raise TypeError(f"{name} population must be a dense tensor")
-        if states.ndim != 2 or not len(states) or states.shape[1] != model.config.latent_dim:
-            raise ValueError(f"{name} population requires nonempty shape (population, latent_dim)")
-        if states.dtype != weight.dtype or states.device != weight.device:
-            raise ValueError(f"{name} population must match model dtype and device")
-        if not torch.isfinite(states).all():
-            raise ValueError(f"{name} population must be finite")
-        if indices.max().item() >= len(states):
-            raise ValueError(f"Coupling {name} positions exceed the supplied population")
-
-
 @torch.enable_grad()
 def fit_velocity_field(
     model: MLPVelocityField, source: Tensor, target: Tensor, *,
@@ -89,17 +61,16 @@ def fit_velocity_field(
     """
     if torch.is_inference_mode_enabled():
         raise RuntimeError("Velocity field fitting requires inference mode to be disabled")
-    _validate_populations(model, source, target, coupling)
+    validate_populations(source, target, coupling, latent_dim=model.config.latent_dim,
+                         parameter=next(model.parameters()))
     regression_geometry = EuclideanGeometry() if geometry is None else geometry
-    with _evaluation_mode(interpolant, regression_geometry):
+    with evaluation_mode(interpolant, regression_geometry):
         return _fit(model, source, target, interpolant, coupling, config, regression_geometry)
 
 
 def _fit(model, source, target, interpolant, coupling, config, geometry):
-    seeds = [(config.seed + offset) % 2**63 for offset in range(4)]
-    train_pairs, train_times, val_pairs, val_times = (
-        torch.Generator(device=device).manual_seed(seed)
-        for device, seed in zip(("cpu", source.device, "cpu", source.device), seeds)
+    seeds, (train_pairs, train_times, val_pairs, val_times) = training_streams(
+        config.seed, source.device,
     )
     # Chunk the one-time interpolant evaluation to bound its working memory.
     validation = (source.new_empty(config.validation_samples),

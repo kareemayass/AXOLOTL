@@ -90,7 +90,11 @@ class Coupling(ABC):
         """Map support offsets to local dense row and column indices."""
 
     def state_dict(self) -> dict:
-        """Return tensors and metadata for caller-managed serialization."""
+        """Return shared read-only tensor storage and a copy of metadata.
+
+        In-place probability edits would leave any prepared sampling CDF stale.
+        Clone the tensor entries before editing them or constructing a new plan.
+        """
         return {
             "version": 1, "representation": self.representation,
             "probabilities": self.probabilities, "shape": self.shape,

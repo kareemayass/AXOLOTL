@@ -4,7 +4,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 import torch
-from torch import Tensor, nn
+from torch import Tensor
+
+from .._module_modes import evaluation_mode
 
 from ..geometry import Geometry
 from ..ode_integration import Dopri5Config, IntegrationResult, RK4Config, integrate
@@ -70,14 +72,7 @@ def geometric_speeds(
     n = states.shape[1]
     limit = n if batch_size is None else min(batch_size, n)
     speeds = states.new_empty((len(times), n))
-    modes = {}
-    for root in (vector_field, geometry):
-        if isinstance(root, nn.Module):
-            modes.update((child, child.training) for child in root.modules())
-    try:
-        for root in (vector_field, geometry):
-            if isinstance(root, nn.Module):
-                root.eval()
+    with evaluation_mode(vector_field, geometry):
         for time_index, time in enumerate(times.detach()):
             for start in range(0, n, limit):
                 stop = min(start + limit, n)
@@ -99,9 +94,6 @@ def geometric_speeds(
                 if not torch.isfinite(speed).all() or (speed < 0).any():
                     raise ValueError(f"Geometry returned nonfinite or negative speeds at time index {time_index}")
                 speeds[time_index, start:stop] = speed
-    finally:
-        for child, mode in modes.items():
-            child.training = mode
     return speeds
 
 

@@ -5,6 +5,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -12,6 +13,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+from zipfile import ZipFile
 
 
 REPO = Path(__file__).resolve().parents[1]
@@ -239,12 +241,15 @@ class PathAndCommandTests(unittest.TestCase):
         protected = ["data/input.csv", "assets/actual-manifest.json", "runs/run/provenance.json",
                      "results/plot.png", "private/model.pth", "private/data.h5ad",
                      "private/attribute.pkl.gz", "private/embedding.npy", "private/model.safetensors",
-                     "private/reads.bam", "research_notes/review.md", "private/analysis.ipynb"]
+                     "private/reads.bam", "research_notes/review.md", "private/analysis.ipynb",
+                     ".env", ".env.production", ".pypirc", ".venv/bin/python",
+                     "src/axolotl/__pycache__/test.pyc", "build/lib/axolotl/stale.py",
+                     "dist/axolotl.whl"]
         result = subprocess.run(["git", "-C", str(REPO), "check-ignore", "--no-index", "--stdin"],
                                 input="\n".join(protected) + "\n", capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(set(result.stdout.splitlines()), set(protected))
-        for name in ["environment/assets-manifest.example.json", "environment/cpu-linux-x86_64.lock",
+        for name in ["docs/specifications/research_design.md", "environment/cpu-linux-x86_64.lock",
                      "tests/test_environment_spec.py", "pyproject.toml"]:
             result = subprocess.run(["git", "-C", str(REPO), "check-ignore", "--no-index", name],
                                     capture_output=True, text=True)
@@ -252,6 +257,33 @@ class PathAndCommandTests(unittest.TestCase):
 
 
 class InstalledPackageTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("uv"), "wheel regression requires managed uv")
+    def test_clean_wheel_excludes_stale_build_modules(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            checkout = root / "checkout with spaces"
+            checkout.mkdir()
+            for name in ("README.md", "pyproject.toml"):
+                shutil.copy2(REPO / name, checkout / name)
+            shutil.copytree(REPO / "src/axolotl", checkout / "src/axolotl")
+            stale = checkout / "build/lib/axolotl/stale.py"
+            stale.parent.mkdir(parents=True)
+            stale.write_text("# synthetic obsolete module\n")
+            output = root / "wheels"
+            result = subprocess.run(
+                ["bash", str(REPO / "scripts/build_package.sh"), str(checkout),
+                 sys.executable, str(output)],
+                env={**os.environ, "UV_CACHE_DIR": str(root / "uv-cache")},
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout)
+            wheel, = output.glob("*.whl")
+            with ZipFile(wheel) as archive:
+                files = archive.namelist()
+                self.assertIn("axolotl/geometry/base.py", files)
+                self.assertNotIn("axolotl/stale.py", files)
+            self.assertTrue(stale.exists())
+
     def test_installed_namespace_is_lightweight_and_owned_by_this_distribution(self):
         program = '''
 import importlib.abc

@@ -45,6 +45,9 @@ uv pip sync --python "$env_python" --require-hashes \
     --index https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match \
     "$repo_root/environment/cpu-linux-x86_64.lock"
 # Sync deliberately removes packages outside the lock; reinstall both local distributions.
+wheel_dir="$(mktemp -d "$env_root/axolotl-wheel.XXXXXX")"
+trap 'rm -rf -- "$wheel_dir"' EXIT
+bash "$script_dir/build_package.sh" "$repo_root" "$env_python" "$wheel_dir"
 uv pip install --python "$env_python" --no-deps --no-build-isolation \
-    "$env_root/source-verified" "$repo_root"
+    "$env_root/source-verified" "$wheel_dir"/axolotl_research-*.whl
 "$env_python" "$script_dir/check_environment.py" --env-root "$env_root"

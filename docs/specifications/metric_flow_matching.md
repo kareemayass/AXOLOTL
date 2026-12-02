@@ -82,6 +82,12 @@ indices move to the endpoint device, where time streams also run. The
 network initialization seed is separate. Reproduction depends on
 software, device, batching and numerical execution settings.
 
+On the pinned CPU runtime, seeds separated by 2^32 can produce identical
+draws. Offset-derived streams can also coincide across different base seeds.
+The report records resolved stream seeds in train-pair, train-time,
+validation-pair, validation-time order. Matched comparison arms retain
+the same seed mapping.
+
 ## Persistence and computational cost
 
 `model.export_state()` returns a versioned snapshot of network

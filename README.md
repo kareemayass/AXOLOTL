@@ -254,8 +254,7 @@ in complex diseases*, Nature Biomedical Engineering (2025),
 https://doi.org/10.1038/s41551-025-01423-7.
 
 Keep datasets, checkpoints, actual asset manifests, outputs and research notes
-outside Git on authorized storage. The committed manifest is a technical
-template, not a research inventory. No manuscript download, loading or training
+outside Git on authorized storage. No manuscript download, loading or training
 is authorized by these setup commands. Never use this legacy PyTorch environment
 to deserialize unverified checkpoints or silently enable `weights_only=False`
 or `allow_pickle=True`. A separately reviewed patched inspection environment is

@@ -66,6 +66,22 @@ class CostAndSamplingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "explicit CPU"):
             sparse.sample(1, generator=None)
 
+    def test_coupling_state_shares_tensors_and_copies_metadata(self):
+        probabilities = torch.tensor([[.25, .75]], dtype=torch.float64)
+        plan = DenseCoupling(probabilities, mass_tolerance=1e-12,
+                             metadata={"config": {"seed": 41}})
+        state = plan.state_dict()
+        self.assertEqual(state["probabilities"].data_ptr(), probabilities.data_ptr())
+        self.assertEqual(state["target_positions"].data_ptr(), plan.target_positions.data_ptr())
+        state["metadata"]["config"]["seed"] = 99
+        self.assertEqual(plan.metadata["config"]["seed"], 41)
+        original = plan.sample(64, generator=generator())
+        state["probabilities"] = state["probabilities"].clone()
+        state["probabilities"][0] = torch.tensor([1., 0.])
+        replacement = Coupling.from_state_dict(state)
+        self.assertTrue((replacement.sample(64, generator=generator())[1] == 0).all())
+        self.assertTrue(torch.equal(plan.sample(64, generator=generator())[1], original[1]))
+
     def test_both_representations_round_trip(self):
         dense = DenseCoupling(torch.tensor([[0.25, 0.75]]), mass_tolerance=1e-7)
         sparse = SparseCoupling(

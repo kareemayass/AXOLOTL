@@ -20,6 +20,72 @@ class GeometryTests(unittest.TestCase):
             epsilon=torch.tensor(0.1, dtype=torch.float64),
         )
 
+    def test_direct_inner_product_avoids_float32_cancellation(self):
+        z = torch.zeros((2, 1, 1), dtype=torch.float32, requires_grad=True)
+        u = torch.tensor([[[1e8], [2e8]]], dtype=z.dtype, requires_grad=True)
+        v = torch.ones((1,), dtype=z.dtype, requires_grad=True)
+        for geometry, denominator in (
+            (EuclideanGeometry(), 1.),
+            (RBFGeometry(z.new_zeros((1, 1)), z.new_ones(1), z.new_ones(1),
+                         epsilon=z.new_tensor(1.)), 2.),
+        ):
+            actual = geometry.inner_product(z, u, v)
+            expected = (u.detach()[..., 0] / denominator).expand(2, 2)
+            torch.testing.assert_close(actual, expected, rtol=0, atol=0)
+            dz, du, dv = torch.autograd.grad(actual.sum(), (z, u, v))
+            torch.testing.assert_close(dz, torch.zeros_like(z), rtol=0, atol=0)
+            torch.testing.assert_close(du, torch.full_like(u, 2 / denominator), rtol=0, atol=0)
+            torch.testing.assert_close(dv, (2 * u.detach().sum() / denominator).reshape(1))
+
+    def test_rbf_direct_inner_product_matches_analytical_metric(self):
+        geometry = self.rbf()
+        z = torch.tensor([[.3, -.5]], dtype=torch.float64, requires_grad=True)
+        u = torch.tensor([[1., 2.], [-3., .1]], dtype=z.dtype, requires_grad=True)
+        v = torch.tensor([.4, 4.], dtype=z.dtype, requires_grad=True)
+        distance = (z[:, None] - geometry.centroids).square().sum(-1)
+        metric = 1 / ((torch.exp(-.5 * distance * geometry.precisions) * geometry.weights).sum(-1)
+                      + geometry.epsilon)
+        expected = torch.einsum("ij,j->i", u, v) * metric
+        torch.testing.assert_close(geometry.inner_product(z, u, v), expected)
+        self.assertTrue(torch.autograd.gradcheck(geometry.inner_product, (z, u, v)))
+
+    def test_rbf_rejected_state_load_preserves_buffers(self):
+        model = self.rbf()
+        parent = torch.nn.Sequential(model)
+        keep = {name: value.clone() for name, value in model.named_buffers()}
+        invalid = (
+            ("epsilon", torch.tensor(-2., dtype=torch.float64)),
+            ("weights", torch.tensor([-.1, .2], dtype=torch.float64)),
+            ("precisions", torch.tensor([0., 1.], dtype=torch.float64)),
+            ("centroids", torch.full((2, 2), float("nan"), dtype=torch.float64)),
+        )
+        for name, bad in invalid:
+            with self.subTest(name=name):
+                incoming = model.state_dict()
+                incoming["weights"] = torch.tensor([.4, .4], dtype=torch.float64)
+                incoming[name] = bad
+                with self.assertRaises((TypeError, ValueError)):
+                    RBFGeometry.from_state_dict(incoming)
+                with self.assertRaisesRegex(RuntimeError, "Invalid RBF"):
+                    model.load_state_dict(incoming)
+                with self.assertRaisesRegex(RuntimeError, "0\."):
+                    parent.load_state_dict({"0." + k: v for k, v in incoming.items()})
+                for key, actual in model.named_buffers():
+                    self.assertTrue(torch.equal(actual, keep[key]))
+
+    def test_rbf_loading_validates_destination_precision(self):
+        original = self.rbf()
+        destination = self.rbf().float()
+        destination.load_state_dict(original.state_dict())
+        self.assertTrue(torch.equal(destination.epsilon, original.epsilon.float()))
+        for epsilon in (1e-100, 1e100):
+            incoming = original.state_dict()
+            incoming["epsilon"] = torch.tensor(epsilon, dtype=torch.float64)
+            keep = destination.epsilon.clone()
+            with self.assertRaisesRegex(RuntimeError, "epsilon"):
+                destination.load_state_dict(incoming)
+            self.assertTrue(torch.equal(destination.epsilon, keep))
+
     def test_euclidean_shape_and_gradients(self):
         geometry = EuclideanGeometry()
         for dtype in (torch.float32, torch.float64):

@@ -6,6 +6,7 @@ from math import isfinite
 import torch
 from torch import Tensor
 
+from .._training_inputs import training_streams, validate_populations
 from ..geometry import Geometry
 from ..optimal_transport import Coupling
 from .model import Interpolant, LearnedInterpolant, LinearInterpolant, _validate_seed
@@ -72,25 +73,6 @@ def _validation_energy(
     return value
 
 
-def _validate_populations(
-    model: LearnedInterpolant, source: Tensor, target: Tensor, coupling: Coupling,
-) -> None:
-    parameter = next(model.parameters())
-    for name, states, positions in (
-        ("source", source, coupling.source_positions), ("target", target, coupling.target_positions),
-    ):
-        if not isinstance(states, Tensor) or states.layout != torch.strided:
-            raise TypeError(f"{name} must be a dense tensor")
-        if states.ndim != 2 or not len(states) or states.shape[1] != model.config.latent_dim:
-            raise ValueError(f"{name} must have nonempty shape (population, latent_dim)")
-        if states.device != parameter.device or states.dtype != parameter.dtype:
-            raise ValueError(f"{name} must share network dtype and device")
-        if not torch.isfinite(states).all():
-            raise ValueError(f"{name} states must be finite")
-        if positions.max().item() >= len(states):
-            raise ValueError(f"Coupling {name} positions exceed the supplied population")
-
-
 @torch.enable_grad()
 def fit_interpolant(
     model: LearnedInterpolant, source: Tensor, target: Tensor, *,
@@ -103,12 +85,11 @@ def fit_interpolant(
     """
     if torch.is_inference_mode_enabled():
         raise RuntimeError("Interpolant fitting requires inference mode to be disabled")
-    _validate_populations(model, source, target, coupling)
+    validate_populations(source, target, coupling, latent_dim=model.config.latent_dim,
+                         parameter=next(model.parameters()))
     source, target = source.detach(), target.detach()
-    seeds = [(config.seed + offset) % 2**63 for offset in range(4)]
-    train_pairs, train_times, val_pairs, val_times = (
-        torch.Generator(device=device).manual_seed(seed)
-        for device, seed in zip(("cpu", source.device, "cpu", source.device), seeds)
+    seeds, (train_pairs, train_times, val_pairs, val_times) = training_streams(
+        config.seed, source.device,
     )
     validation = _sample_batch(source, target, coupling, config.validation_samples, val_pairs, val_times)
     model.eval()
