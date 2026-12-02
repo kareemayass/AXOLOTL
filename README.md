@@ -13,7 +13,8 @@ target populations. Conditional interpolants define paths between sampled
 endpoint pairs. A velocity field learns from those paths, and ODE
 integration reconstructs trajectories for a population. Segmentation
 places shared boundary times at equal increments of population mean
-geometric arc length.
+geometric arc length. Transcriptional characterization decodes each cell at
+those boundaries and summarizes paired expression changes across the population.
 
 The [research design](docs/specifications/research_design.md) defines a
 controlled comparison between optimal-transport conditional flow matching
@@ -32,11 +33,12 @@ conditional interpolant.
 | [Metric flow matching](docs/specifications/metric_flow_matching.md) | Fit a population velocity field from fixed conditional supervision. |
 | [ODE integration](docs/specifications/ode_integration.md) | Reconstruct ordered trajectories with adaptive Dormand–Prince or fixed-step RK4 integration. |
 | [Trajectory segmentation](docs/specifications/trajectory_segmentation.md) | Measure geometric progress and reconstruct states at shared segment boundaries. |
+| [Transcriptional characterization](docs/specifications/transcriptional_characterization.md) | Decode expected expression and summarize signed changes and cellular heterogeneity. |
 
-Planned research stages include UNAGI-based latent extraction and decoding,
-transcriptional characterization, gene modulation, inverse intervention
-optimization, and compound nomination and evaluation. The implemented core
-operates on caller-supplied tensors.
+The implemented core operates on caller-supplied tensors and accepts a
+model-independent decoder. Planned research stages include UNAGI integration,
+gene modulation, inverse intervention optimization, and compound nomination
+and evaluation.
 
 ## Install and test
 
@@ -67,11 +69,11 @@ the [test guide](tests/README.md) for test commands and validation boundaries.
 
 ## Synthetic example
 
-Compose Euclidean geometry, ODE integration and trajectory segmentation
-for a two-point population. The analytic field moves both points along the
-first coordinate with speed that increases over normalized time. Use the
-same field to reconstruct trajectories, measure movement, and reintegrate
-at the shared boundaries. Run this example with the managed interpreter.
+Compose Euclidean geometry, ODE integration, trajectory segmentation and
+transcriptional characterization for a two-point population. An analytic
+field moves both points along the first coordinate at increasing speed.
+A synthetic decoder squares each coordinate to produce two expression channels.
+Run this example with the managed interpreter.
 
 ```python
 import torch
@@ -79,6 +81,7 @@ import torch
 from axolotl.geometry import EuclideanGeometry
 from axolotl.ode_integration import Dopri5Config, integrate
 from axolotl.trajectory_segmentation import segment_trajectories
+from axolotl.transcriptional_characterization import characterize_transcription
 
 initial = torch.tensor([[0.0, 0.0], [0.0, 1.0]], dtype=torch.float64)
 direction = initial.new_tensor([1.0, 0.0])
@@ -104,9 +107,16 @@ segments = segment_trajectories(
     n_segments=4,
     solver=solver,
 )
+characterization = characterize_transcription(
+    segments.boundary_states,
+    decoder=torch.square,
+    pseudocount=0.1,
+    change_threshold=0.01,
+    batch_size=1,
+)
 
-print(segments.boundary_times)         # Five shared boundary times.
-print(segments.boundary_states.shape)  # (5, 2, 2): boundaries, points, coordinates.
+print(segments.boundary_times)                     # Five shared boundary times.
+print(characterization.mean_expression_change)   # (4, 2): segments, genes.
 ```
 
 ## Development and reference

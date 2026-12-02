@@ -70,6 +70,22 @@ mean geometric arc length, with shared boundary times within each
 population. Select trajectory sampling resolution and segment count
 empirically before the research-scale run.
 
+## Transcriptional characterization and intervention targets
+
+Decode conditional expected expression for each cell at every segment
+boundary, preserving cell correspondence and decoder gene order. The
+future inverse optimization target for a segment is the population mean
+of the paired signed additive expression changes in decoder units. The
+initial objective is unweighted. Heterogeneity, pseudocount-adjusted
+log₂ fold change and directional consistency are descriptive statistics
+that may inform separately controlled weighting ablations.
+
+The [core module](transcriptional_characterization.md) accepts an explicit
+expected-expression decoder, pseudocount and meaningful-change threshold.
+UNAGI decoder integration and selection of the pseudocount and threshold
+for the experimental expression scale remain open. The descriptive
+statistics carry no hypothesis tests or conclusions about therapeutic effects.
+
 ## Pipeline
 
 1. Latent representation
