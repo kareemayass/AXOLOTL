@@ -67,3 +67,29 @@ Run the synthetic checks from the checkout in the managed CPU environment.
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
   "$env_root/venv/bin/python" -m unittest discover -s tests -p test_conditional_interpolant.py -v
 ```
+
+`test_metric_flow_matching.py` checks analytical objectives, private RNGs,
+fixed validation supervision, best-state restoration, and frozen dependencies.
+Independent times test a known translation, a quadratic path, and a fitted
+synthetic RBF semicircle path. Run with the managed CPU interpreter.
+
+```bash
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  "$env_root/venv/bin/python" -m unittest discover -s tests -p test_metric_flow_matching.py -v
+```
+
+`test_ode_integration.py` checks analytical solutions, time boundaries,
+population batching and preservation of model state. A single-pair synthetic
+semicircle checks integration of a fitted velocity field. In the managed
+CPU environment, run with:
+
+```bash
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  "$env_root/venv/bin/python" -m unittest discover -s tests -p test_ode_integration.py -v
+```
+
+`test_trajectory_segmentation.py` verifies constant and variable speed,
+absolute population averaging, plateau selection, zero movement and
+precision, and a synthetic semicircle with a fitted RBF metric. Boundary
+state tests exercise ODE reintegration and preservation of model state
+and population order.

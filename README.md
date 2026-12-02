@@ -5,8 +5,8 @@ is a publication-oriented computational biology framework for learning
 continuous trajectories between cellular populations and using associated
 transcriptional changes to guide inverse therapeutic discovery. The repository
 currently provides read-only H5AD inspection and characterization, Euclidean
-and isotropic RBF geometry, balanced optimal transport, and conditional
-interpolants.
+and isotropic RBF geometry, balanced optimal transport, conditional
+interpolants, and metric flow matching.
 
 The provisional distribution is `axolotl-research` (`0.0.0.dev0`); its import
 namespace is `axolotl`. The unrelated PyPI `axolotl` LLM trainer must not be
@@ -161,6 +161,83 @@ position, velocity = restored.position_and_velocity(source.new_tensor(0.5), sour
 
 See the [conditional interpolant specification](docs/specifications/conditional_interpolant.md)
 for training, reproducibility and tensor contracts.
+
+## Metric flow matching
+
+With a fixed `coupling` and ordered `source` and `target` tensors, fit
+a velocity field using a linear or previously fitted conditional interpolant.
+
+```python
+from axolotl.conditional_interpolant import LinearInterpolant
+from axolotl.metric_flow_matching import (
+    MLPVelocityField, TrainingConfig, VelocityFieldConfig, fit_velocity_field,
+)
+
+# Illustrative software settings.
+field = MLPVelocityField(
+    VelocityFieldConfig(latent_dim=source.shape[-1], seed=17, hidden_dims=(24, 24)),
+    device=source.device, dtype=source.dtype,
+)
+settings = TrainingConfig(
+    batch_size=32, learning_rate=0.01, max_steps=100, validation_frequency=10,
+    validation_samples=128, patience=4, min_improvement=0.0, seed=41,
+)
+report = fit_velocity_field(
+    field, source, target, interpolant=LinearInterpolant(), coupling=coupling,
+    config=settings,
+)
+restored_field = MLPVelocityField.from_state_dict(field.export_state())
+velocity = restored_field(source.new_tensor(0.5), source)
+```
+
+Regression defaults to Euclidean. An explicit `geometry` enables metric
+weighting. Inference requires only the time and current latent state.
+See the [metric flow matching specification](docs/specifications/metric_flow_matching.md).
+
+## ODE integration
+
+Reconstruct ordered trajectories from a callable velocity field. The
+managed CPU environment includes the pinned torchdiffeq backend.
+
+```python
+import torch
+from axolotl.ode_integration import Dopri5Config, integrate
+
+# Synthetic software example.
+initial = torch.tensor([[0.0, 1.0], [2.0, -1.0]], dtype=torch.float64)
+result = integrate(
+    vector_field=lambda t, z: z.new_tensor([0.2, -0.1]).expand_as(z),
+    initial_states=initial, times=initial.new_tensor([0.0, 0.17, 0.5, 1.0]),
+    solver=Dopri5Config(rtol=1e-7, atol=1e-9, max_internal_steps=1000),
+    batch_size=1,
+)
+```
+
+Pass `RK4Config(step_size=...)` to select the fixed-step alternative.
+The result includes requested times, states and integration diagnostics.
+See the [ODE integration specification](docs/specifications/ode_integration.md).
+
+## Trajectory segmentation
+
+With an ODE `result`, the same `field` used to generate it, and an
+explicit arc-length `geometry`, find shared segment boundaries and
+reintegrate the population at those times.
+
+```python
+from axolotl.ode_integration import Dopri5Config
+from axolotl.trajectory_segmentation import segment_trajectories
+
+# Illustrative software settings.
+segments = segment_trajectories(
+    result, vector_field=field, geometry=geometry, n_segments=4,
+    solver=Dopri5Config(rtol=1e-7, atol=1e-9, max_internal_steps=1000),
+    evaluation_batch_size=32, integration_batch_size=32,
+)
+```
+
+The result retains individual speeds and arc lengths, normalized population
+progress, and boundary times and states. See the
+[segmentation specification](docs/specifications/trajectory_segmentation.md).
 
 ## Lightweight local H5AD inspection
 

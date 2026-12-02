@@ -3203,6 +3203,8 @@ torchaudio==2.0.2+cpu \
     --hash=sha256:b29d34bb39b8e613c562d8c04bd4108be6ae20221ee043e29b81bbef95f3f5bf \
     --hash=sha256:eb589737c30139c946b4c4f3a73307a6286c5402b6e5273dd5cb8768d0e73b3f
     # via -r axolotl-environment/recipe/requirements.in
+torchdiffeq==0.2.5 \
+    --hash=sha256:aa1db4bed13bd04952f28a53cdf4336d1ab60417c1d9698d7a239fec1cf2bcf8
 torchmetrics==1.1.2 \
     --hash=sha256:19538ccf2a8556233ffc29ca288bd65a3532c49dc9b66feb8c201198b34f9504 \
     --hash=sha256:44b01d3c7ca6aa925ac888adff0b0b7c2b2194ff662cf58eb6e05e0e8eb51b00
