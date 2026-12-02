@@ -40,22 +40,30 @@ operates on caller-supplied tensors.
 
 ## Install and test
 
-The verified setup targets **Linux x86_64 CPU** with managed **CPython 3.10.22**.
-It requires **uv 0.13.6** and a bootstrap `python3` that supports Python 3.10
-or newer. From any directory, substitute the absolute paths to your checkout
-and a dedicated external environment:
+Use managed **CPython 3.10.22** and **uv 0.13.6**. Choose the setup for your
+platform and a dedicated external environment directory.
+
+For **macOS ARM64 CPU**, use the installed uv-managed interpreter:
+
+```bash
+repo="/path/to/AXOLOTL"
+env_root="$HOME/.local/share/axolotl/macos-arm64-core"
+PATH="$HOME/.local/bin:$PATH" bash "$repo/scripts/setup_macos_cpu.sh" "$env_root"
+```
+
+For **Linux x86_64 CPU**, the setup also requires a bootstrap `python3` with
+Python 3.10 or newer:
 
 ```bash
 repo="/path/to/AXOLOTL"
 env_root="/path/to/external/axolotl-cpu"
 bash "$repo/scripts/setup_cpu.sh" --env-root "$env_root"
-"$env_root/venv/bin/python" -m unittest discover -s "$repo/tests" -v
 ```
 
-Setup verifies the locked dependencies and pinned external UNAGI source
-and installs AXOLOTL as a wheel. See the [environment guide](environment/README.md)
-for prerequisites, refresh behavior and standalone integrity checks, and the
-[test guide](tests/README.md) for validation boundaries and focused checks.
+Both setups use hash-locked dependencies and install AXOLOTL as a wheel.
+The Linux setup also installs and verifies pinned external UNAGI source.
+See the [environment guide](environment/README.md) for verification and
+the [test guide](tests/README.md) for test commands and validation boundaries.
 
 ## Synthetic example
 
@@ -118,8 +126,9 @@ records experimental decisions.
 
 Current evidence covers software checks on synthetic CPU fixtures. Research-scale
 execution, biological validity, therapeutic utility and the initial idiopathic
-pulmonary fibrosis (IPF) comparison remain unvalidated. The reviewed setup covers
-Linux x86_64 CPU. Native macOS, CUDA and HPC execution remain unverified.
+pulmonary fibrosis (IPF) comparison remain unvalidated. The CPU setups cover
+the AXOLOTL core on macOS ARM64 and AXOLOTL with UNAGI on Linux x86_64.
+Native macOS UNAGI integration, MPS, CUDA and HPC execution remain unverified.
 Setup and import checks establish software integrity. Manuscript assets and
 checkpoint compatibility require separately authorized work.
 
