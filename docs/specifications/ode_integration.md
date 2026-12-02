@@ -86,13 +86,15 @@ showed improved maximum error with tighter DOPRI5 tolerances
 five-cell solve to 3.14e-10 for DOPRI5 and exactly for RK4 in the
 batch-consistency fixture.
 
-On a single synthetic semicircle path reconstructed from a fitted field,
+The integration check reconstructs a single synthetic semicircle path from a
+fitted field. The [flow-matching specification](metric_flow_matching.md#synthetic-verification-and-limitations)
+reports the velocity regression check separately. In the reconstruction check,
 both methods gave mean, maximum and terminal L2 errors of approximately
 5.61e-4, 1.21e-3 and 9.93e-4 against the conditional path. The maximum
 between-solver L2 difference was 2.55e-8 (109 DOPRI5 and 800 RK4 calls).
 The much smaller solver difference is consistent with field approximation
 dominating this fixture. It is not an independent bound on integration error.
 
-These fixtures establish software behavior. GPU/HPC, real-population scale,
-biological validity and suitable IPF tolerances, RK4 step size and batch
-size remain to be evaluated separately.
+These fixtures establish software behavior. Recovery of a target population
+distribution, GPU/HPC, real-population scale, biological validity and suitable
+IPF tolerances, RK4 step size and batch size remain to be evaluated separately.

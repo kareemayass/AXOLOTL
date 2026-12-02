@@ -51,9 +51,11 @@ initial and final times exactly, including when those endpoint levels
 have plateaus. Reject nonfinite or decreasing progress and boundary
 times that become indistinguishable in the selected precision.
 
-Reintegrate the original initial states using the supplied velocity
-field and ODE solver settings at these times. Boundary-time error
-depends on the trajectory samples, trapezoidal integration and inverse
+Supply the same velocity field used to generate the input trajectories.
+The caller is responsible for this correspondence. Reintegrate the original
+initial states at the selected times using that field and the supplied ODE
+solver settings. Boundary-time error depends on the trajectory samples,
+trapezoidal integration and inverse
 interpolation. Boundary-state error also depends on the selected
 solver and learned field. ODE evaluation at returned times is a separate
 calculation from the stored trajectory snapshots.

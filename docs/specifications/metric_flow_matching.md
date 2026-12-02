@@ -132,6 +132,8 @@ environment. All values are mean squared Euclidean velocity norms.
 | Single endpoint pair on the fitted RBF semicircle path | 5.982181 | 1.329e-5 | 1.376e-5 |
 
 The semicircle provides one target at each sampled time by construction.
-These checks establish regression behavior on the supplied paths. They
-leave ODE reconstruction, recovery of population distributions, manifold
-support, GPU/HPC performance and biological generalization unvalidated.
+These checks establish velocity regression behavior on the supplied paths.
+The [ODE integration specification](ode_integration.md#synthetic-cpu-verification)
+reports a separate reconstruction check on a single synthetic endpoint pair.
+Recovery of population distributions, manifold support, GPU/HPC performance
+and biological generalization remain unvalidated.
