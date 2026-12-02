@@ -77,11 +77,12 @@ empirically before the research-scale run.
 3. Optimal Transport
 4. Conditional interpolant learning
 5. Metric Flow Matching
-6. Trajectory segmentation
-7. Transcriptional characterization
-8. Gene modulation operator
-9. Sparse inverse intervention optimization
-10. Compound discovery and evaluation
+6. ODE integration
+7. Trajectory segmentation
+8. Transcriptional characterization
+9. Gene modulation operator
+10. Sparse inverse intervention optimization
+11. Compound discovery and evaluation
 
 The pipeline describes the research direction. Implementation of the
 downstream stages and approval of their methods are separate tasks.
