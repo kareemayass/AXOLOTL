@@ -59,6 +59,14 @@ population batch size. Record the output grid and numerical diagnostics
 with the experiment provenance. Solver agreement and scientific trajectory
 evaluation are separate checks.
 
+## Population trajectory segmentation
+
+Characterize movement in both OT-CFM and MFM using the same fitted RBF
+geometry. Segment each population trajectory by equal increments of its
+mean geometric arc length, with shared boundary times within each
+population. Select trajectory sampling resolution and segment count
+empirically before the research-scale run.
+
 ## Pipeline
 
 1. Latent representation

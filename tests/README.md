@@ -87,3 +87,9 @@ CPU environment, run with:
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
   "$env_root/venv/bin/python" -m unittest discover -s tests -p test_ode_integration.py -v
 ```
+
+`test_trajectory_segmentation.py` verifies constant and variable speed,
+absolute population averaging, plateau selection, zero movement and
+precision, and a synthetic semicircle with a fitted RBF metric. Boundary
+state tests exercise ODE reintegration and preservation of model state
+and population order.

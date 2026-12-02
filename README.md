@@ -217,6 +217,28 @@ Pass `RK4Config(step_size=...)` to select the fixed-step alternative.
 The result includes requested times, states and integration diagnostics.
 See the [ODE integration specification](docs/specifications/ode_integration.md).
 
+## Trajectory segmentation
+
+With an ODE `result`, the same `field` used to generate it, and an
+explicit arc-length `geometry`, find shared segment boundaries and
+reintegrate the population at those times.
+
+```python
+from axolotl.ode_integration import Dopri5Config
+from axolotl.trajectory_segmentation import segment_trajectories
+
+# Illustrative software settings.
+segments = segment_trajectories(
+    result, vector_field=field, geometry=geometry, n_segments=4,
+    solver=Dopri5Config(rtol=1e-7, atol=1e-9, max_internal_steps=1000),
+    evaluation_batch_size=32, integration_batch_size=32,
+)
+```
+
+The result retains individual speeds and arc lengths, normalized population
+progress, and boundary times and states. See the
+[segmentation specification](docs/specifications/trajectory_segmentation.md).
+
 ## Lightweight local H5AD inspection
 
 This operation needs **h5py and NumPy only**, not UNAGI, AnnData, PyTorch, JAX or
