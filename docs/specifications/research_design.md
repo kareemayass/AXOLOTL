@@ -20,6 +20,26 @@ representation, solver settings for IPF, any use of minibatch coupling and
 the identity evaluation protocol require separate resolution. Scientific
 evaluation follows implementation and software validation.
 
+## Controlled velocity-field comparison
+
+| Component | OT-CFM | MFM |
+| --- | --- | --- |
+| Endpoint populations | Identical | Identical |
+| OT cost | Squared Euclidean | Squared Euclidean |
+| OT coupling | Shared | Shared |
+| Conditional interpolant | Linear | Learned RBF geodesic |
+| Velocity regression | Euclidean | Euclidean |
+| Velocity network architecture | Identical | Identical |
+| Initialization seed | Identical | Identical |
+| Training configuration | Identical | Identical |
+| Endpoint-time sampling streams | Identical | Identical |
+
+The comparison isolates the contribution of geometry-aware conditional
+interpolation within the controlled design. Optional Riemannian velocity
+regression is available for a possible future ablation. Regression loss
+measures fit to the supplied conditional supervision. Scientific evaluation
+of trajectories is separate.
+
 ## Population correspondence for restored couplings
 
 The experiment layer must preserve and verify the mapping from restored OT

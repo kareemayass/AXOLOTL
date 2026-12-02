@@ -5,8 +5,8 @@ is a publication-oriented computational biology framework for learning
 continuous trajectories between cellular populations and using associated
 transcriptional changes to guide inverse therapeutic discovery. The repository
 currently provides read-only H5AD inspection and characterization, Euclidean
-and isotropic RBF geometry, balanced optimal transport, and conditional
-interpolants.
+and isotropic RBF geometry, balanced optimal transport, conditional
+interpolants, and metric flow matching.
 
 The provisional distribution is `axolotl-research` (`0.0.0.dev0`); its import
 namespace is `axolotl`. The unrelated PyPI `axolotl` LLM trainer must not be
@@ -161,6 +161,38 @@ position, velocity = restored.position_and_velocity(source.new_tensor(0.5), sour
 
 See the [conditional interpolant specification](docs/specifications/conditional_interpolant.md)
 for training, reproducibility and tensor contracts.
+
+## Metric flow matching
+
+With a fixed `coupling` and ordered `source` and `target` tensors, fit
+a velocity field using a linear or previously fitted conditional interpolant.
+
+```python
+from axolotl.conditional_interpolant import LinearInterpolant
+from axolotl.metric_flow_matching import (
+    MLPVelocityField, TrainingConfig, VelocityFieldConfig, fit_velocity_field,
+)
+
+# Illustrative software settings.
+field = MLPVelocityField(
+    VelocityFieldConfig(latent_dim=source.shape[-1], seed=17, hidden_dims=(24, 24)),
+    device=source.device, dtype=source.dtype,
+)
+settings = TrainingConfig(
+    batch_size=32, learning_rate=0.01, max_steps=100, validation_frequency=10,
+    validation_samples=128, patience=4, min_improvement=0.0, seed=41,
+)
+report = fit_velocity_field(
+    field, source, target, interpolant=LinearInterpolant(), coupling=coupling,
+    config=settings,
+)
+restored_field = MLPVelocityField.from_state_dict(field.export_state())
+velocity = restored_field(source.new_tensor(0.5), source)
+```
+
+Regression defaults to Euclidean. An explicit `geometry` enables metric
+weighting. Inference requires only the time and current latent state.
+See the [metric flow matching specification](docs/specifications/metric_flow_matching.md).
 
 ## Lightweight local H5AD inspection
 

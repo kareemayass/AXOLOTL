@@ -67,3 +67,13 @@ Run the synthetic checks from the checkout in the managed CPU environment.
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
   "$env_root/venv/bin/python" -m unittest discover -s tests -p test_conditional_interpolant.py -v
 ```
+
+`test_metric_flow_matching.py` checks analytical objectives, private RNGs,
+fixed validation supervision, best-state restoration, and frozen dependencies.
+Independent times test a known translation, a quadratic path, and a fitted
+synthetic RBF semicircle path. Run with the managed CPU interpreter.
+
+```bash
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  "$env_root/venv/bin/python" -m unittest discover -s tests -p test_metric_flow_matching.py -v
+```
