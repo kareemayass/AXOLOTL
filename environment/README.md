@@ -1,8 +1,43 @@
 # Verified CPU environment
 
-This specification preserves the reviewed Linux x86_64 CPU environment. Its
-supported interpreter is CPython **3.10.22**, managed by **uv 0.13.6**. No
-macOS/Apple Silicon/CUDA/HPC compatibility claim is made.
+Both CPU setups use CPython **3.10.22** and **uv 0.13.6**. The Linux x86_64
+setup includes external UNAGI. The macOS ARM64 setup covers the AXOLOTL core.
+
+## macOS ARM64 CPU installation
+
+Install the core into a dedicated external root using the existing uv-managed
+native interpreter. The temporary `PATH` addition covers uv installed in
+`~/.local/bin`.
+
+```bash
+repo="/path/to/AXOLOTL"
+env_root="$HOME/.local/share/axolotl/macos-arm64-core"
+export PATH="$HOME/.local/bin:$PATH"
+bash "$repo/scripts/setup_macos_cpu.sh" "$env_root"
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
+  "$env_root/venv/bin/python" -B "$repo/scripts/check_macos_cpu.py" --env-root "$env_root"
+```
+
+The [macOS lock](cpu-macos-arm64.lock) pins one published PyPI wheel and SHA-256
+per dependency. Setup verifies the lock digest and syncs from binary wheels
+with hash checking. PyTorch uses the native `2.0.1` build. The other
+core, transitive and build versions match the Linux lock. Setup reinstalls into
+the owned environment on refresh and builds AXOLOTL from the current checkout.
+The verifier checks installed versions, package ownership and source bytes,
+dependency consistency and core imports. It also reports loaded BLAS and
+OpenMP runtimes. The separate Ruff environment is at `$env_root/ruff`.
+
+PyTorch's published `2.0.1` ARM64 wheel has an x86_64 tag in its internal
+`WHEEL` metadata. The verifier reports uv's platform diagnostic and accepts
+it only as the sole diagnostic after checking the native PyTorch binaries.
+The wheel and its metadata are kept as published.
+
+For CPU tests, use the thread settings in the [test guide](../tests/README.md).
+Run lint and format checks from the checkout with `"$env_root/ruff/bin/ruff"`.
+Keep computation on CPU. UNAGI and its dependency stack remain on the Linux
+profile.
+
+## Linux x86_64 CPU specification
 
 | File | Role |
 | --- | --- |

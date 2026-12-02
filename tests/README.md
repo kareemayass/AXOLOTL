@@ -4,7 +4,8 @@ After installing the approved environment and package, use the `repo` and
 `env_root` paths from the [quick start](../README.md#install-and-test):
 
 ```bash
-"$env_root/venv/bin/python" -m unittest discover -s "$repo/tests" -v
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+  "$env_root/venv/bin/python" -m unittest discover -s "$repo/tests" -v
 ```
 
 The standard-library suite tests specification drift, manifest parsing and source
@@ -16,9 +17,10 @@ Environment tests mock remote reads. The ordinary suite includes small
 synthetic CPU fits and needs no internet, research assets or GPUs. The Gitignore
 test needs Git and a checkout. The wheel regression check uses uv when available.
 
-The [environment check](../environment/README.md#verification) performs the 48
+The [Linux environment check](../environment/README.md#verification) performs the 48
 upstream and dependency imports, checks dependency consistency and verifies
-installed source. Unit tests may restore in-memory states from synthetic fits.
+installed source. The [macOS check](../environment/README.md#macos-arm64-cpu-installation)
+verifies the separate core environment. Unit tests may restore in-memory states from synthetic fits.
 Checkpoint compatibility and scientific validity require separate evidence.
 Research-scale experiments, asset-backed integration and scientific validation
 require authorization and run outside ordinary test discovery. Report checks
