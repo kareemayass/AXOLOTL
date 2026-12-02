@@ -65,5 +65,10 @@ precision, and a synthetic semicircle with a fitted RBF metric. Boundary
 state tests exercise ODE reintegration and preservation of model state
 and population order.
 
+`test_transcriptional_characterization.py` checks analytic nonlinear decoding,
+paired changes, population variability, threshold equality, log-fold changes,
+batch equivalence, optional profile retention, numerical stability, decoder
+state preservation and input validation on synthetic CPU tensors.
+
 `test_shared_execution.py` checks random stream construction, restoration of
 module modes on success and failure, and independent model state snapshots.
