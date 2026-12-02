@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  linux-cpu:
+    name: Linux x86_64 CPU
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Check out AXOLOTL
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.6"
+          require-checksums: true
+          enable-cache: false
+
+      - name: Install and verify the Linux CPU environment
+        run: |
+          env_root="$RUNNER_TEMP/axolotl-cpu"
+          bash scripts/setup_cpu.sh --env-root "$env_root"
+          printf 'AXOLOTL_ENV_ROOT=%s\n' "$env_root" >> "$GITHUB_ENV"
+
+      - name: Run the full unittest suite
+        env:
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          VECLIB_MAXIMUM_THREADS: "1"
+        run: '"$AXOLOTL_ENV_ROOT/venv/bin/python" -B -m unittest discover -s tests -v'
+
+      - name: Run pinned Ruff lint and format checks
+        run: |
+          ruff_env="$AXOLOTL_ENV_ROOT/ruff"
+          uv venv --python "$AXOLOTL_ENV_ROOT/venv/bin/python" "$ruff_env"
+          uv pip install --python "$ruff_env/bin/python" --no-deps -r environment/dev-tools.txt
+          "$ruff_env/bin/ruff" check .
+          "$ruff_env/bin/ruff" format --check .

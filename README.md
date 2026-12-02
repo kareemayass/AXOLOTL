@@ -67,6 +67,14 @@ The Linux setup also installs and verifies pinned external UNAGI source.
 See the [environment guide](environment/README.md) for verification and
 the [test guide](tests/README.md) for test commands and validation boundaries.
 
+## Continuous integration
+
+The [CI workflow](.github/workflows/ci.yml) runs on pushes to `main` and pull
+requests targeting `main`. It verifies the locked Linux x86_64 CPU environment,
+builds AXOLOTL from the checkout, and runs the complete unittest suite and pinned
+Ruff lint and format checks. View logs and results in the repository’s **Actions**
+tab or in the pull request’s **Checks** tab.
+
 ## Synthetic example
 
 Compose Euclidean geometry, ODE integration, trajectory segmentation and
