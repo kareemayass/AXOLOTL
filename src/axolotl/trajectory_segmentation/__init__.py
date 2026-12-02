@@ -11,6 +11,11 @@ from .segmentation import (
 )
 
 __all__ = [
-    "SegmentationResult", "cumulative_arc_lengths", "geometric_speeds", "population_progress",
-    "reconstruct_boundaries", "segment_trajectories", "select_boundary_times",
+    "SegmentationResult",
+    "cumulative_arc_lengths",
+    "geometric_speeds",
+    "population_progress",
+    "reconstruct_boundaries",
+    "segment_trajectories",
+    "select_boundary_times",
 ]

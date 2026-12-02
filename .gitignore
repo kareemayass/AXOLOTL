@@ -1,4 +1,5 @@
 # Python and package builds
+.ruff_cache/
 __pycache__/
 *.py[codz]
 *.so

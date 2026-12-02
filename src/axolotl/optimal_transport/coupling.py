@@ -17,8 +17,10 @@ def validate_generator(generator: torch.Generator) -> None:
 
 def _validate_indices(indices: Tensor, size: int) -> None:
     if (
-        not isinstance(indices, Tensor) or indices.layout != torch.strided
-        or indices.shape != (size,) or indices.dtype != torch.int64
+        not isinstance(indices, Tensor)
+        or indices.layout != torch.strided
+        or indices.shape != (size,)
+        or indices.dtype != torch.int64
         or indices.device.type != "cpu"
     ):
         raise ValueError("Index maps must be CPU int64 vectors matching the plan axes")
@@ -34,14 +36,20 @@ class Coupling(ABC):
     """
 
     def __init__(
-        self, probabilities: Tensor, shape: tuple[int, int], *,
-        mass_tolerance: float, source_positions: Tensor | None = None,
-        target_positions: Tensor | None = None, metadata: Mapping | None = None,
+        self,
+        probabilities: Tensor,
+        shape: tuple[int, int],
+        *,
+        mass_tolerance: float,
+        source_positions: Tensor | None = None,
+        target_positions: Tensor | None = None,
+        metadata: Mapping | None = None,
     ) -> None:
         if not isfinite(mass_tolerance) or not 0 < mass_tolerance < 1:
             raise ValueError("mass_tolerance must be finite and between zero and one")
         if (
-            probabilities.layout != torch.strided or probabilities.device.type != "cpu"
+            probabilities.layout != torch.strided
+            or probabilities.device.type != "cpu"
             or probabilities.dtype not in (torch.float32, torch.float64)
         ):
             raise ValueError("Probabilities must be dense CPU float32 or float64 tensors")
@@ -79,8 +87,7 @@ class Coupling(ABC):
             cdf.div_(cdf[-1].item())
             self._cdf = cdf
         choices = (
-            torch.searchsorted(self._cdf, draws, right=True) if n_pairs
-            else draws.to(torch.int64)
+            torch.searchsorted(self._cdf, draws, right=True) if n_pairs else draws.to(torch.int64)
         )
         rows, columns = self._coordinates(choices)
         return self.source_positions[rows], self.target_positions[columns]
@@ -96,10 +103,14 @@ class Coupling(ABC):
         Clone the tensor entries before editing them or constructing a new plan.
         """
         return {
-            "version": 1, "representation": self.representation,
-            "probabilities": self.probabilities, "shape": self.shape,
-            "mass_tolerance": self.mass_tolerance, "source_positions": self.source_positions,
-            "target_positions": self.target_positions, "metadata": deepcopy(self.metadata),
+            "version": 1,
+            "representation": self.representation,
+            "probabilities": self.probabilities,
+            "shape": self.shape,
+            "mass_tolerance": self.mass_tolerance,
+            "source_positions": self.source_positions,
+            "target_positions": self.target_positions,
+            "metadata": deepcopy(self.metadata),
         }
 
     @staticmethod
@@ -108,8 +119,10 @@ class Coupling(ABC):
         if state["version"] != 1:
             raise ValueError("Unsupported coupling state version")
         options = dict(
-            mass_tolerance=state["mass_tolerance"], source_positions=state["source_positions"],
-            target_positions=state["target_positions"], metadata=state["metadata"],
+            mass_tolerance=state["mass_tolerance"],
+            source_positions=state["source_positions"],
+            target_positions=state["target_positions"],
+            metadata=state["metadata"],
         )
         if state["representation"] == "dense":
             if tuple(state["shape"]) != state["probabilities"].shape:
@@ -117,7 +130,10 @@ class Coupling(ABC):
             return DenseCoupling(state["probabilities"], **options)
         if state["representation"] == "sparse":
             return SparseCoupling(
-                state["probabilities"], state["rows"], state["columns"], tuple(state["shape"]),
+                state["probabilities"],
+                state["rows"],
+                state["columns"],
+                tuple(state["shape"]),
                 **options,
             )
         raise ValueError("Unknown coupling representation")
@@ -128,14 +144,29 @@ class DenseCoupling(Coupling):
 
     representation = "dense"
 
-    def __init__(self, probabilities: Tensor, *, mass_tolerance: float,
-                 source_positions: Tensor | None = None, target_positions: Tensor | None = None,
-                 metadata: Mapping | None = None) -> None:
-        if not isinstance(probabilities, Tensor) or probabilities.ndim != 2 or min(probabilities.shape) == 0:
+    def __init__(
+        self,
+        probabilities: Tensor,
+        *,
+        mass_tolerance: float,
+        source_positions: Tensor | None = None,
+        target_positions: Tensor | None = None,
+        metadata: Mapping | None = None,
+    ) -> None:
+        if (
+            not isinstance(probabilities, Tensor)
+            or probabilities.ndim != 2
+            or min(probabilities.shape) == 0
+        ):
             raise ValueError("Dense probabilities require nonempty shape (n_source, n_target)")
-        super().__init__(probabilities, tuple(probabilities.shape), mass_tolerance=mass_tolerance,
-                         source_positions=source_positions, target_positions=target_positions,
-                         metadata=metadata)
+        super().__init__(
+            probabilities,
+            tuple(probabilities.shape),
+            mass_tolerance=mass_tolerance,
+            source_positions=source_positions,
+            target_positions=target_positions,
+            metadata=metadata,
+        )
 
     def _coordinates(self, choices: Tensor) -> tuple[Tensor, Tensor]:
         return choices // self.shape[1], choices % self.shape[1]
@@ -146,29 +177,50 @@ class SparseCoupling(Coupling):
 
     representation = "sparse"
 
-    def __init__(self, probabilities: Tensor, rows: Tensor, columns: Tensor,
-                 shape: tuple[int, int], *, mass_tolerance: float,
-                 source_positions: Tensor | None = None, target_positions: Tensor | None = None,
-                 metadata: Mapping | None = None) -> None:
+    def __init__(
+        self,
+        probabilities: Tensor,
+        rows: Tensor,
+        columns: Tensor,
+        shape: tuple[int, int],
+        *,
+        mass_tolerance: float,
+        source_positions: Tensor | None = None,
+        target_positions: Tensor | None = None,
+        metadata: Mapping | None = None,
+    ) -> None:
         if len(shape) != 2 or any(type(size) is not int or size <= 0 for size in shape):
             raise ValueError("Sparse plan shape must contain two positive integers")
-        if not isinstance(probabilities, Tensor) or probabilities.ndim != 1 or probabilities.numel() == 0:
+        if (
+            not isinstance(probabilities, Tensor)
+            or probabilities.ndim != 1
+            or probabilities.numel() == 0
+        ):
             raise ValueError("Sparse probabilities require a nonempty vector")
-        for axis, size in zip((rows, columns), shape):
+        for axis, size in zip((rows, columns), shape, strict=False):
             if (
-                not isinstance(axis, Tensor) or axis.layout != torch.strided
-                or axis.shape != probabilities.shape or axis.dtype != torch.int64
+                not isinstance(axis, Tensor)
+                or axis.layout != torch.strided
+                or axis.shape != probabilities.shape
+                or axis.dtype != torch.int64
                 or axis.device.type != "cpu"
             ):
-                raise ValueError("Sparse coordinates must be CPU int64 vectors matching probabilities")
+                raise ValueError(
+                    "Sparse coordinates must be CPU int64 vectors matching probabilities"
+                )
             if axis.min() < 0 or axis.max() >= size:
                 raise ValueError("Sparse coordinate is outside the plan shape")
         flat = rows * shape[1] + columns
         if (flat[1:] <= flat[:-1]).any() or (probabilities <= 0).any():
             raise ValueError("Sparse coordinates must be ordered and unique with positive mass")
-        super().__init__(probabilities, shape, mass_tolerance=mass_tolerance,
-                         source_positions=source_positions, target_positions=target_positions,
-                         metadata=metadata)
+        super().__init__(
+            probabilities,
+            shape,
+            mass_tolerance=mass_tolerance,
+            source_positions=source_positions,
+            target_positions=target_positions,
+            metadata=metadata,
+        )
         self.rows = rows
         self.columns = columns
 

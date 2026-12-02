@@ -29,8 +29,10 @@ class InterpolantConfig:
         _validate_seed(self.seed)
         if type(self.latent_dim) is not int or self.latent_dim < 1:
             raise ValueError("latent_dim must be a positive integer")
-        if not isinstance(self.hidden_dims, tuple) or not self.hidden_dims or any(
-            type(width) is not int or width < 1 for width in self.hidden_dims
+        if (
+            not isinstance(self.hidden_dims, tuple)
+            or not self.hidden_dims
+            or any(type(width) is not int or width < 1 for width in self.hidden_dims)
         ):
             raise ValueError("hidden_dims must be a nonempty tuple of positive integers")
         if self.activation not in ("selu", "silu"):
@@ -123,7 +125,7 @@ class LearnedInterpolant(Interpolant):
         dims = (2 * config.latent_dim + 1, *config.hidden_dims, config.latent_dim)
         activation = nn.SELU if config.activation == "selu" else nn.SiLU
         layers: list[nn.Module] = []
-        for n_in, n_out in zip(dims[:-2], dims[1:-1]):
+        for n_in, n_out in zip(dims[:-2], dims[1:-1], strict=False):
             layer = _Linear(n_in, n_out, device=device, dtype=dtype)
             bound = 1 / sqrt(n_in)
             with torch.no_grad():
@@ -142,7 +144,9 @@ class LearnedInterpolant(Interpolant):
         weight = self.network[0].weight
         if weight.device != t.device or weight.dtype != t.dtype:
             raise ValueError("Network and inputs must share device and dtype")
-        return source.expand(*shape, self.config.latent_dim), target.expand(*shape, self.config.latent_dim)
+        return source.expand(*shape, self.config.latent_dim), target.expand(
+            *shape, self.config.latent_dim
+        )
 
     def _position(self, t: Tensor, source: Tensor, target: Tensor) -> Tensor:
         time = t.expand(source.shape[:-1]).unsqueeze(-1)
@@ -166,7 +170,8 @@ class LearnedInterpolant(Interpolant):
     def export_state(self) -> dict:
         """Return a caller-owned snapshot including optional fitted metadata."""
         return {
-            "version": 1, "config": asdict(self.config),
+            "version": 1,
+            "config": asdict(self.config),
             "parameters": {key: value.clone() for key, value in self.state_dict().items()},
             "training_metadata": deepcopy(self.training_metadata),
         }

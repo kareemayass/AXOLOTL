@@ -63,6 +63,27 @@ See [environment/README.md](environment/README.md) for integrity and external-ro
 details, [tests/README.md](tests/README.md) for test boundaries, and
 [AGENTS.md](AGENTS.md) for the contributor contract.
 
+## Python linting and formatting
+
+Ruff 0.14.14 is pinned in [environment/dev-tools.txt](environment/dev-tools.txt).
+Install it in a separate external environment using the managed Python
+interpreter. From the repository root, set `ruff_env` to a new external path.
+
+```bash
+uv venv --python "$env_root/venv/bin/python" "$ruff_env"
+uv pip install --python "$ruff_env/bin/python" --no-deps -r environment/dev-tools.txt
+ruff="$ruff_env/bin/ruff"
+
+"$ruff" check .
+"$ruff" check --diff .      # Review proposed fixes first.
+"$ruff" check --fix .      # Apply the reviewed safe fixes.
+"$ruff" format .
+"$ruff" format --check .
+```
+
+Ruff checks repository Python sources, scripts and tests. The managed
+UNAGI checkout remains external, and ignored build outputs are excluded.
+
 ## Local geometry
 
 Use the approved CPU environment for PyTorch and scikit-learn. The geometry

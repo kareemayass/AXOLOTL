@@ -1,15 +1,23 @@
 """Optimal transport software checks on explicitly synthetic fixtures."""
 
+import unittest
 from importlib.util import find_spec
 from io import BytesIO
-import unittest
 from unittest.mock import patch
 
 if find_spec("torch"):
     import torch
+
     from axolotl.optimal_transport import (
-        Coupling, DenseCoupling, ExactOT, OTConvergenceError, SinkhornOT, SparseCoupling,
-        global_coupling, minibatch_coupling, squared_euclidean_cost,
+        Coupling,
+        DenseCoupling,
+        ExactOT,
+        OTConvergenceError,
+        SinkhornOT,
+        SparseCoupling,
+        global_coupling,
+        minibatch_coupling,
+        squared_euclidean_cost,
     )
 
 
@@ -41,12 +49,15 @@ class CostAndSamplingTests(unittest.TestCase):
                 DenseCoupling(torch.tensor(values), mass_tolerance=1e-6)
         with self.assertRaisesRegex(ValueError, "unique"):
             SparseCoupling(
-                torch.tensor([0.5, 0.5]), torch.tensor([0, 0]), torch.tensor([0, 0]),
-                (1, 1), mass_tolerance=1e-6,
+                torch.tensor([0.5, 0.5]),
+                torch.tensor([0, 0]),
+                torch.tensor([0, 0]),
+                (1, 1),
+                mass_tolerance=1e-6,
             )
 
     def test_sampling_reuse_reproducibility_and_empirical_frequencies(self):
-        probabilities = torch.tensor([[0., 0.25], [0.5, 0.25]], dtype=torch.float64)
+        probabilities = torch.tensor([[0.0, 0.25], [0.5, 0.25]], dtype=torch.float64)
         dense = DenseCoupling(probabilities, mass_tolerance=1e-12)
         rows, cols = probabilities.nonzero(as_tuple=True)
         sparse = SparseCoupling(probabilities[rows, cols], rows, cols, (2, 2), mass_tolerance=1e-12)
@@ -60,16 +71,17 @@ class CostAndSamplingTests(unittest.TestCase):
         counts = torch.bincount(source * 2 + target, minlength=4)
         self.assertEqual(counts[0].item(), 0)
         self.assertGreater(counts.max().item(), 1)
-        torch.testing.assert_close(counts.double() / 20_000, probabilities.flatten(), atol=0.01, rtol=0)
+        torch.testing.assert_close(
+            counts.double() / 20_000, probabilities.flatten(), atol=0.01, rtol=0
+        )
         self.assertTrue(torch.equal(torch.get_rng_state(), rng_state))
         self.assertEqual(dense.sample(0, generator=generator())[0].numel(), 0)
         with self.assertRaisesRegex(ValueError, "explicit CPU"):
             sparse.sample(1, generator=None)
 
     def test_coupling_state_shares_tensors_and_copies_metadata(self):
-        probabilities = torch.tensor([[.25, .75]], dtype=torch.float64)
-        plan = DenseCoupling(probabilities, mass_tolerance=1e-12,
-                             metadata={"config": {"seed": 41}})
+        probabilities = torch.tensor([[0.25, 0.75]], dtype=torch.float64)
+        plan = DenseCoupling(probabilities, mass_tolerance=1e-12, metadata={"config": {"seed": 41}})
         state = plan.state_dict()
         self.assertEqual(state["probabilities"].data_ptr(), probabilities.data_ptr())
         self.assertEqual(state["target_positions"].data_ptr(), plan.target_positions.data_ptr())
@@ -77,7 +89,7 @@ class CostAndSamplingTests(unittest.TestCase):
         self.assertEqual(plan.metadata["config"]["seed"], 41)
         original = plan.sample(64, generator=generator())
         state["probabilities"] = state["probabilities"].clone()
-        state["probabilities"][0] = torch.tensor([1., 0.])
+        state["probabilities"][0] = torch.tensor([1.0, 0.0])
         replacement = Coupling.from_state_dict(state)
         self.assertTrue((replacement.sample(64, generator=generator())[1] == 0).all())
         self.assertTrue(torch.equal(plan.sample(64, generator=generator())[1], original[1]))
@@ -85,9 +97,14 @@ class CostAndSamplingTests(unittest.TestCase):
     def test_both_representations_round_trip(self):
         dense = DenseCoupling(torch.tensor([[0.25, 0.75]]), mass_tolerance=1e-7)
         sparse = SparseCoupling(
-            dense.probabilities[0], torch.tensor([0, 0]), torch.tensor([0, 1]),
-            (1, 2), mass_tolerance=1e-7, source_positions=torch.tensor([11]),
-            target_positions=torch.tensor([6, 4]), metadata={"strategy": "minibatch"},
+            dense.probabilities[0],
+            torch.tensor([0, 0]),
+            torch.tensor([0, 1]),
+            (1, 2),
+            mass_tolerance=1e-7,
+            source_positions=torch.tensor([11]),
+            target_positions=torch.tensor([6, 4]),
+            metadata={"strategy": "minibatch"},
         )
         for plan in (dense, sparse):
             artifact = BytesIO()
@@ -96,8 +113,11 @@ class CostAndSamplingTests(unittest.TestCase):
             restored = Coupling.from_state_dict(torch.load(artifact, weights_only=True))
             self.assertIs(type(restored), type(plan))
             self.assertEqual(restored.metadata, plan.metadata)
-            for original, actual in zip(plan.sample(20, generator=generator()),
-                                        restored.sample(20, generator=generator())):
+            for original, actual in zip(
+                plan.sample(20, generator=generator()),
+                restored.sample(20, generator=generator()),
+                strict=False,
+            ):
                 self.assertTrue(torch.equal(original, actual))
 
 
@@ -108,8 +128,8 @@ class SolverTests(unittest.TestCase):
 
     def test_unequal_exact_solution(self):
         # Ordered points yield the unique monotone transport plan.
-        source = torch.tensor([[0.], [2.]], dtype=torch.float64)
-        target = torch.tensor([[0.], [1.], [2.]], dtype=torch.float64)
+        source = torch.tensor([[0.0], [2.0]], dtype=torch.float64)
+        target = torch.tensor([[0.0], [1.0], [2.0]], dtype=torch.float64)
         plan = global_coupling(source, target, solver=self.exact)
         expected = source.new_tensor([[1 / 3, 1 / 6, 0], [0, 1 / 6, 1 / 3]])
         actual = torch.zeros_like(expected)
@@ -121,28 +141,31 @@ class SolverTests(unittest.TestCase):
     def test_sinkhorn_analytic_entropy_and_residuals(self):
         # The plan is symmetric and its diagonal/off-diagonal ratio is exp(1/reg).
         for dtype, tol in ((torch.float64, 1e-12), (torch.float32, 2e-7)):
-            cost = torch.tensor([[0., 1.], [1., 0.]], dtype=dtype)
+            cost = torch.tensor([[0.0, 1.0], [1.0, 0.0]], dtype=dtype)
             plan = SinkhornOT(0.5, 100, tol, tol).solve(cost)
-            diag = 0.5 / (1 + torch.exp(cost.new_tensor(-2.)).item())
+            diag = 0.5 / (1 + torch.exp(cost.new_tensor(-2.0)).item())
             expected = cost.new_tensor([[diag, 0.5 - diag], [0.5 - diag, diag]])
             torch.testing.assert_close(plan.probabilities, expected, atol=tol, rtol=0)
 
-        cost = torch.tensor([[0., 1., 4.], [4., 1., 0.]], dtype=torch.float64)
+        cost = torch.tensor([[0.0, 1.0, 4.0], [4.0, 1.0, 0.0]], dtype=torch.float64)
         plan = SinkhornOT(0.5, 100, 1e-12, 1e-12).solve(cost)
         for axis, expected in ((1, cost.new_full((2,), 0.5)), (0, cost.new_full((3,), 1 / 3))):
             torch.testing.assert_close(plan.probabilities.sum(axis), expected, atol=1e-12, rtol=0)
         self.assertTrue((plan.probabilities >= 0).all())
-        self.assertAlmostEqual(plan.probabilities.sum().item(), 1.)
+        self.assertAlmostEqual(plan.probabilities.sum().item(), 1.0)
 
     def test_invalid_costs_and_failed_status(self):
-        cost = torch.tensor([[0., 1., 4.], [2., 0., 5.]], dtype=torch.float64)
+        cost = torch.tensor([[0.0, 1.0, 4.0], [2.0, 0.0, 5.0]], dtype=torch.float64)
         with self.assertRaisesRegex(TypeError, "float64"):
             self.exact.solve(cost.float())
         with self.assertRaisesRegex(ValueError, "nonnegative"):
             self.exact.solve(cost - 1)
         with self.assertRaisesRegex(ValueError, "nonempty"):
             self.exact.solve(cost[:, :0])
-        with self.assertWarnsRegex(UserWarning, "numItermax"), self.assertRaises(OTConvergenceError):
+        with (
+            self.assertWarnsRegex(UserWarning, "numItermax"),
+            self.assertRaises(OTConvergenceError),
+        ):
             ExactOT(1, 1e-12, 1).solve(cost)
         with self.assertWarnsRegex(UserWarning, "Sinkhorn"), self.assertRaises(OTConvergenceError):
             SinkhornOT(0.1, 1, 1e-12, 1e-12).solve(cost)
@@ -153,7 +176,7 @@ class SolverTests(unittest.TestCase):
         cost = torch.ones((2, 2), dtype=torch.float64)
         small = 1e-16
         plan = cost.new_tensor([[0.5 - small, small], [small, 0.5 - small]])
-        log = {"warning": None, "cost": 1., "result_code": 1}
+        log = {"warning": None, "cost": 1.0, "result_code": 1}
         with patch.object(ot, "emd", return_value=(plan.numpy(), log)):
             sparse = self.exact.solve(cost)
         self.assertTrue(torch.equal(sparse.probabilities, plan.flatten()))
@@ -167,7 +190,11 @@ class SolverTests(unittest.TestCase):
         dst = torch.randperm(11, generator=expected_gen)[:4]
         state = torch.get_rng_state()
         plan = minibatch_coupling(
-            source, target, solver=self.exact, source_size=3, target_size=4,
+            source,
+            target,
+            solver=self.exact,
+            source_size=3,
+            target_size=4,
             generator=generator(),
         )
         self.assertTrue(torch.equal(plan.source_positions, src))

@@ -1,7 +1,7 @@
 """Regression tests for shared training contracts."""
 
-from importlib.util import find_spec
 import unittest
+from importlib.util import find_spec
 
 if find_spec("torch"):
     import torch
@@ -20,11 +20,15 @@ class SharedExecutionTests(unittest.TestCase):
             before = torch.get_rng_state()
             seeds, streams = training_streams(seed, torch.device("cpu"))
             self.assertEqual(seeds, expected_seeds)
-            for stream, expected in zip(streams, expected_seeds):
+            for stream, expected in zip(streams, expected_seeds, strict=False):
                 reference = torch.Generator(device="cpu").manual_seed(expected)
                 for dtype in (torch.float64, torch.float32):
-                    self.assertTrue(torch.equal(torch.rand(7, generator=stream, dtype=dtype),
-                                                torch.rand(7, generator=reference, dtype=dtype)))
+                    self.assertTrue(
+                        torch.equal(
+                            torch.rand(7, generator=stream, dtype=dtype),
+                            torch.rand(7, generator=reference, dtype=dtype),
+                        )
+                    )
             self.assertTrue(torch.equal(before, torch.get_rng_state()))
 
     def test_evaluation_restores_overlapping_modes_on_success_and_error(self):
@@ -46,17 +50,21 @@ class SharedExecutionTests(unittest.TestCase):
                 self.assertFalse(child[0].training)
 
     def test_model_exports_are_independent_snapshots(self):
-        for cls, config in ((LearnedInterpolant, InterpolantConfig(2, 41, (4,))),
-                            (MLPVelocityField, VelocityFieldConfig(2, 41, (4,)))):
+        for cls, config in (
+            (LearnedInterpolant, InterpolantConfig(2, 41, (4,))),
+            (MLPVelocityField, VelocityFieldConfig(2, 41, (4,))),
+        ):
             model = cls(config, device="cpu", dtype=torch.float64)
-            model.training_metadata = {"history": [1.]}
+            model.training_metadata = {"history": [1.0]}
             exported = model.export_state()
             key = next(iter(exported["parameters"]))
             with torch.no_grad():
                 exported["parameters"][key].zero_()
             self.assertFalse(torch.equal(model.state_dict()[key], exported["parameters"][key]))
-            exported["training_metadata"]["history"].append(2.)
-            self.assertEqual(model.training_metadata, {"history": [1.]})
+            exported["training_metadata"]["history"].append(2.0)
+            self.assertEqual(model.training_metadata, {"history": [1.0]})
             restored = cls.from_state_dict(model.export_state())
             self.assertTrue(torch.equal(restored.state_dict()[key], model.state_dict()[key]))
-            self.assertNotEqual(restored.state_dict()[key].data_ptr(), model.state_dict()[key].data_ptr())
+            self.assertNotEqual(
+                restored.state_dict()[key].data_ptr(), model.state_dict()[key].data_ptr()
+            )

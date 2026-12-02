@@ -1,20 +1,19 @@
 """Technical tests; synthetic byte fixtures are not scientific evidence."""
 
-from contextlib import contextmanager
 import hashlib
 import importlib.util
 import io
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import contextmanager
+from pathlib import Path
 from unittest.mock import patch
 from zipfile import ZipFile
-
 
 REPO = Path(__file__).resolve().parents[1]
 SYNTHETIC_BYTES = b"Synthetic software fixture only; not experimental evidence.\n"
@@ -114,7 +113,8 @@ class SourceSafetyTests(unittest.TestCase):
             f"{digest}\t-1\tUNAGI/fixture.py\n",
             f"{digest}\t{fetch.MAX_SOURCE_BYTES + 1}\tUNAGI/fixture.py\n",
             f"bad\t{size}\tUNAGI/fixture.py\n",
-            "malformed\n", "",
+            "malformed\n",
+            "",
             f"{digest}\t{size}\tUNAGI/fixture.py\n" * 2,
         ]
         with tempfile.TemporaryDirectory() as directory:
@@ -179,8 +179,12 @@ class PathAndCommandTests(unittest.TestCase):
     def test_repository_root_does_not_depend_on_working_directory(self):
         self.assertEqual(fetch.repository_root(), REPO)
         with tempfile.TemporaryDirectory() as directory:
-            result = subprocess.run([sys.executable, str(REPO / "scripts/check_environment.py"),
-                                     "--spec-only"], cwd=directory, capture_output=True, text=True)
+            result = subprocess.run(
+                [sys.executable, str(REPO / "scripts/check_environment.py"), "--spec-only"],
+                cwd=directory,
+                capture_output=True,
+                text=True,
+            )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(result.stdout)["specifications"], "verified")
 
@@ -194,7 +198,9 @@ class PathAndCommandTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "disjoint"):
                 fetch.resolve_environment_root(str(alias), REPO)
             external = Path(directory) / "root with spaces"
-            self.assertEqual(fetch.resolve_environment_root(str(external), REPO), external.resolve())
+            self.assertEqual(
+                fetch.resolve_environment_root(str(external), REPO), external.resolve()
+            )
 
     def test_nonempty_unowned_root_is_never_adopted(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -228,31 +234,61 @@ class PathAndCommandTests(unittest.TestCase):
 
     def test_setup_missing_root_and_unknown_option_fail_before_installation(self):
         import os
+
         clean_environment = dict(os.environ)
         clean_environment.pop("AXOLOTL_ENV_ROOT", None)
         for arguments in [[], ["--env-root"], ["--unknown"]]:
             with self.subTest(arguments=arguments):
-                result = subprocess.run(["bash", str(REPO / "scripts/setup_cpu.sh"), *arguments],
-                                        env=clean_environment, capture_output=True, text=True)
+                result = subprocess.run(
+                    ["bash", str(REPO / "scripts/setup_cpu.sh"), *arguments],
+                    env=clean_environment,
+                    capture_output=True,
+                    text=True,
+                )
                 self.assertEqual(result.returncode, 2, result.stderr)
                 self.assertIn("Usage:", result.stderr)
 
     def test_gitignore_protects_research_assets_without_hiding_specifications(self):
-        protected = ["data/input.csv", "assets/actual-manifest.json", "runs/run/provenance.json",
-                     "results/plot.png", "private/model.pth", "private/data.h5ad",
-                     "private/attribute.pkl.gz", "private/embedding.npy", "private/model.safetensors",
-                     "private/reads.bam", "research_notes/review.md", "private/analysis.ipynb",
-                     ".env", ".env.production", ".pypirc", ".venv/bin/python",
-                     "src/axolotl/__pycache__/test.pyc", "build/lib/axolotl/stale.py",
-                     "dist/axolotl.whl"]
-        result = subprocess.run(["git", "-C", str(REPO), "check-ignore", "--no-index", "--stdin"],
-                                input="\n".join(protected) + "\n", capture_output=True, text=True)
+        protected = [
+            "data/input.csv",
+            "assets/actual-manifest.json",
+            "runs/run/provenance.json",
+            "results/plot.png",
+            "private/model.pth",
+            "private/data.h5ad",
+            "private/attribute.pkl.gz",
+            "private/embedding.npy",
+            "private/model.safetensors",
+            "private/reads.bam",
+            "research_notes/review.md",
+            "private/analysis.ipynb",
+            ".env",
+            ".env.production",
+            ".pypirc",
+            ".venv/bin/python",
+            "src/axolotl/__pycache__/test.pyc",
+            "build/lib/axolotl/stale.py",
+            "dist/axolotl.whl",
+        ]
+        result = subprocess.run(
+            ["git", "-C", str(REPO), "check-ignore", "--no-index", "--stdin"],
+            input="\n".join(protected) + "\n",
+            capture_output=True,
+            text=True,
+        )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(set(result.stdout.splitlines()), set(protected))
-        for name in ["docs/specifications/research_design.md", "environment/cpu-linux-x86_64.lock",
-                     "tests/test_environment_spec.py", "pyproject.toml"]:
-            result = subprocess.run(["git", "-C", str(REPO), "check-ignore", "--no-index", name],
-                                    capture_output=True, text=True)
+        for name in [
+            "docs/specifications/research_design.md",
+            "environment/cpu-linux-x86_64.lock",
+            "tests/test_environment_spec.py",
+            "pyproject.toml",
+        ]:
+            result = subprocess.run(
+                ["git", "-C", str(REPO), "check-ignore", "--no-index", name],
+                capture_output=True,
+                text=True,
+            )
             self.assertEqual(result.returncode, 1, name)
 
 
@@ -271,13 +307,20 @@ class InstalledPackageTests(unittest.TestCase):
             stale.write_text("# synthetic obsolete module\n")
             output = root / "wheels"
             result = subprocess.run(
-                ["bash", str(REPO / "scripts/build_package.sh"), str(checkout),
-                 sys.executable, str(output)],
+                [
+                    "bash",
+                    str(REPO / "scripts/build_package.sh"),
+                    str(checkout),
+                    sys.executable,
+                    str(output),
+                ],
                 env={**os.environ, "UV_CACHE_DIR": str(root / "uv-cache")},
-                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
             )
             self.assertEqual(result.returncode, 0, result.stdout)
-            wheel, = output.glob("*.whl")
+            (wheel,) = output.glob("*.whl")
             with ZipFile(wheel) as archive:
                 files = archive.namelist()
                 self.assertIn("axolotl/geometry/base.py", files)
@@ -285,7 +328,7 @@ class InstalledPackageTests(unittest.TestCase):
             self.assertTrue(stale.exists())
 
     def test_installed_namespace_is_lightweight_and_owned_by_this_distribution(self):
-        program = '''
+        program = """
 import importlib.abc
 import importlib.metadata
 import pathlib
@@ -306,10 +349,11 @@ assert set(pathlib.Path.cwd().iterdir()) == before
 dist = importlib.metadata.distribution('axolotl-research')
 assert dist.version == '0.0.0.dev0'
 assert pathlib.Path(axolotl.__file__).resolve() == pathlib.Path(dist.locate_file('axolotl/__init__.py')).resolve()
-'''
+"""
         with tempfile.TemporaryDirectory() as directory:
-            result = subprocess.run([sys.executable, "-B", "-c", program], cwd=directory,
-                                    capture_output=True, text=True)
+            result = subprocess.run(
+                [sys.executable, "-B", "-c", program], cwd=directory, capture_output=True, text=True
+            )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "")
         self.assertEqual(result.stderr, "")

@@ -7,8 +7,8 @@ import torch
 from torch import Tensor
 
 from .._module_modes import evaluation_mode
-from ..conditional_interpolant import Interpolant, TrainingConfig
 from .._training_inputs import training_streams, validate_populations
+from ..conditional_interpolant import Interpolant, TrainingConfig
 from ..geometry import EuclideanGeometry, Geometry
 from ..optimal_transport import Coupling
 from .model import MLPVelocityField
@@ -16,21 +16,36 @@ from .model import MLPVelocityField
 
 @torch.no_grad()
 def _supervision(
-    source: Tensor, target: Tensor, coupling: Coupling, interpolant: Interpolant,
-    count: int, pairs: torch.Generator, times: torch.Generator,
+    source: Tensor,
+    target: Tensor,
+    coupling: Coupling,
+    interpolant: Interpolant,
+    count: int,
+    pairs: torch.Generator,
+    times: torch.Generator,
 ) -> tuple[Tensor, Tensor, Tensor]:
     i, j = coupling.sample(count, generator=pairs)
     t = torch.rand(count, dtype=source.dtype, device=source.device, generator=times)
-    z, u = interpolant.position_and_velocity(t, source[i.to(source.device)], target[j.to(target.device)])
+    z, u = interpolant.position_and_velocity(
+        t, source[i.to(source.device)], target[j.to(target.device)]
+    )
     for value in (z, u):
-        if value.shape != (count, source.shape[1]) or value.dtype != t.dtype or value.device != t.device:
-            raise ValueError("Interpolant must return positions and velocities matching the endpoint batch")
+        if (
+            value.shape != (count, source.shape[1])
+            or value.dtype != t.dtype
+            or value.device != t.device
+        ):
+            raise ValueError(
+                "Interpolant must return positions and velocities matching the endpoint batch"
+            )
         if not torch.isfinite(value).all():
             raise FloatingPointError("Nonfinite conditional position or target velocity")
     return t, z.detach(), u.detach()
 
 
-def _losses(model: MLPVelocityField, geometry: Geometry, batch: tuple[Tensor, Tensor, Tensor]) -> Tensor:
+def _losses(
+    model: MLPVelocityField, geometry: Geometry, batch: tuple[Tensor, Tensor, Tensor]
+) -> Tensor:
     t, position, target = batch
     residual = model(t, position) - target
     if not torch.isfinite(residual).all():
@@ -43,15 +58,20 @@ def _validation_loss(model, geometry, samples, batch_size):
     count = len(samples[0])
     total = samples[0].new_zeros(())
     for start in range(0, count, batch_size):
-        chunk = tuple(x[start:start + batch_size] for x in samples)
+        chunk = tuple(x[start : start + batch_size] for x in samples)
         total += _losses(model, geometry, chunk).sum() / count
     return total.item()
 
 
 @torch.enable_grad()
 def fit_velocity_field(
-    model: MLPVelocityField, source: Tensor, target: Tensor, *,
-    interpolant: Interpolant, coupling: Coupling, config: TrainingConfig,
+    model: MLPVelocityField,
+    source: Tensor,
+    target: Tensor,
+    *,
+    interpolant: Interpolant,
+    coupling: Coupling,
+    config: TrainingConfig,
     geometry: Geometry | None = None,
 ) -> dict:
     """Fit in place with Adam and return the report for the restored best model.
@@ -61,8 +81,13 @@ def fit_velocity_field(
     """
     if torch.is_inference_mode_enabled():
         raise RuntimeError("Velocity field fitting requires inference mode to be disabled")
-    validate_populations(source, target, coupling, latent_dim=model.config.latent_dim,
-                         parameter=next(model.parameters()))
+    validate_populations(
+        source,
+        target,
+        coupling,
+        latent_dim=model.config.latent_dim,
+        parameter=next(model.parameters()),
+    )
     regression_geometry = EuclideanGeometry() if geometry is None else geometry
     with evaluation_mode(interpolant, regression_geometry):
         return _fit(model, source, target, interpolant, coupling, config, regression_geometry)
@@ -70,16 +95,21 @@ def fit_velocity_field(
 
 def _fit(model, source, target, interpolant, coupling, config, geometry):
     seeds, (train_pairs, train_times, val_pairs, val_times) = training_streams(
-        config.seed, source.device,
+        config.seed,
+        source.device,
     )
     # Chunk the one-time interpolant evaluation to bound its working memory.
-    validation = (source.new_empty(config.validation_samples),
-                  source.new_empty((config.validation_samples, source.shape[1])),
-                  source.new_empty((config.validation_samples, source.shape[1])))
+    validation = (
+        source.new_empty(config.validation_samples),
+        source.new_empty((config.validation_samples, source.shape[1])),
+        source.new_empty((config.validation_samples, source.shape[1])),
+    )
     for start in range(0, config.validation_samples, config.batch_size):
         stop = min(start + config.batch_size, config.validation_samples)
-        samples = _supervision(source, target, coupling, interpolant, stop - start, val_pairs, val_times)
-        for destination, values in zip(validation, samples):
+        samples = _supervision(
+            source, target, coupling, interpolant, stop - start, val_pairs, val_times
+        )
+        for destination, values in zip(validation, samples, strict=False):
             destination[start:stop].copy_(values)
 
     def validate(step):
@@ -104,8 +134,9 @@ def _fit(model, source, target, interpolant, coupling, config, geometry):
     for step in range(1, config.max_steps + 1):
         model.train()
         try:
-            batch = _supervision(source, target, coupling, interpolant, config.batch_size,
-                                 train_pairs, train_times)
+            batch = _supervision(
+                source, target, coupling, interpolant, config.batch_size, train_pairs, train_times
+            )
             loss = _losses(model, geometry, batch).mean()
         except FloatingPointError as exc:
             raise FloatingPointError(f"Invalid training loss at step {step}: {exc}") from exc
@@ -137,14 +168,20 @@ def _fit(model, source, target, interpolant, coupling, config, geometry):
     optimizer.zero_grad(set_to_none=True)
     model.eval()
     report = {
-        "config": asdict(config), "training_history": training_history,
-        "validation_history": validation_history, "best_step": best_step,
-        "best_validation_loss": best_loss, "steps_completed": step,
-        "stopping_reason": stopping_reason, "geometry": type(geometry).__name__,
+        "config": asdict(config),
+        "training_history": training_history,
+        "validation_history": validation_history,
+        "best_step": best_step,
+        "best_validation_loss": best_loss,
+        "steps_completed": step,
+        "stopping_reason": stopping_reason,
+        "geometry": type(geometry).__name__,
         "interpolant": type(interpolant).__name__,
         "runtime": {
-            "torch_version": str(torch.__version__), "device": str(source.device),
-            "dtype": str(source.dtype), "generator_seeds": seeds,
+            "torch_version": str(torch.__version__),
+            "device": str(source.device),
+            "dtype": str(source.dtype),
+            "generator_seeds": seeds,
             "torch_threads": torch.get_num_threads(),
             "torch_interop_threads": torch.get_num_interop_threads(),
             "deterministic_debug_mode": torch.get_deterministic_debug_mode(),

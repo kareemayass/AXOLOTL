@@ -14,8 +14,13 @@ from .coupling import Coupling, DenseCoupling, SparseCoupling
 class OTSolver(Protocol):
     """Solve balanced uniform transport over an independently computed cost."""
 
-    def solve(self, cost: Tensor, *, source_positions: Tensor | None = None,
-              target_positions: Tensor | None = None) -> Coupling:
+    def solve(
+        self,
+        cost: Tensor,
+        *,
+        source_positions: Tensor | None = None,
+        target_positions: Tensor | None = None,
+    ) -> Coupling:
         """Return a validated coupling over the cost matrix axes."""
         ...
 
@@ -52,8 +57,9 @@ def _inputs(cost: Tensor) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     )
 
 
-def _diagnostics(plan: np.ndarray, costs: np.ndarray, a: np.ndarray, b: np.ndarray,
-                 tolerance: float) -> dict[str, float]:
+def _diagnostics(
+    plan: np.ndarray, costs: np.ndarray, a: np.ndarray, b: np.ndarray, tolerance: float
+) -> dict[str, float]:
     if plan.shape != costs.shape or plan.dtype != costs.dtype:
         raise OTConvergenceError("POT returned an unexpected plan shape or dtype")
     if not np.isfinite(plan.max()) or plan.min() < 0:
@@ -70,8 +76,10 @@ def _diagnostics(plan: np.ndarray, costs: np.ndarray, a: np.ndarray, b: np.ndarr
     if not isfinite(objective):
         raise OTConvergenceError("Transport cost is nonfinite")
     return {
-        "source_max_error": source_error, "target_max_error": target_error,
-        "total_mass_error": mass_error, "transport_cost": objective,
+        "source_max_error": source_error,
+        "target_max_error": target_error,
+        "total_mass_error": mass_error,
+        "transport_cost": objective,
     }
 
 
@@ -81,7 +89,9 @@ def _pot():
     except ModuleNotFoundError as exc:
         if exc.name != "ot":
             raise
-        raise ModuleNotFoundError("Optimal transport solving requires the approved POT environment") from exc
+        raise ModuleNotFoundError(
+            "Optimal transport solving requires the approved POT environment"
+        ) from exc
     return ot
 
 
@@ -98,8 +108,13 @@ class ExactOT:
         if type(self.num_threads) is not int or self.num_threads <= 0:
             raise ValueError("num_threads must be a positive integer")
 
-    def solve(self, cost: Tensor, *, source_positions: Tensor | None = None,
-              target_positions: Tensor | None = None) -> SparseCoupling:
+    def solve(
+        self,
+        cost: Tensor,
+        *,
+        source_positions: Tensor | None = None,
+        target_positions: Tensor | None = None,
+    ) -> SparseCoupling:
         """Solve a CPU float64 cost matrix and retain every positive entry."""
         if isinstance(cost, Tensor) and cost.dtype != torch.float64:
             raise TypeError("Exact OT requires an explicitly supplied float64 cost matrix")
@@ -114,11 +129,17 @@ class ExactOT:
         dense = torch.from_numpy(plan)
         rows, columns = dense.nonzero(as_tuple=True)
         return SparseCoupling(
-            dense[rows, columns], rows, columns, tuple(dense.shape),
+            dense[rows, columns],
+            rows,
+            columns,
+            tuple(dense.shape),
             mass_tolerance=self.marginal_tolerance,
-            source_positions=source_positions, target_positions=target_positions,
+            source_positions=source_positions,
+            target_positions=target_positions,
             metadata={
-                "solver": "exact", "config": asdict(self), "pot_version": pot.__version__,
+                "solver": "exact",
+                "config": asdict(self),
+                "pot_version": pot.__version__,
                 "diagnostics": {**diagnostics, "result_code": int(log["result_code"])},
             },
         )
@@ -140,14 +161,25 @@ class SinkhornOT:
             if not isfinite(value) or value <= 0:
                 raise ValueError(f"{name} must be finite and positive")
 
-    def solve(self, cost: Tensor, *, source_positions: Tensor | None = None,
-              target_positions: Tensor | None = None) -> DenseCoupling:
+    def solve(
+        self,
+        cost: Tensor,
+        *,
+        source_positions: Tensor | None = None,
+        target_positions: Tensor | None = None,
+    ) -> DenseCoupling:
         """Solve a CPU float32 or float64 cost matrix with explicit convergence checks."""
         matrix, a, b = _inputs(cost)
         pot = _pot()
         plan, log = pot.bregman.sinkhorn_log(
-            a, b, matrix, self.regularization, numItermax=self.max_iterations,
-            stopThr=self.stopping_threshold, log=True, warn=True,
+            a,
+            b,
+            matrix,
+            self.regularization,
+            numItermax=self.max_iterations,
+            stopThr=self.stopping_threshold,
+            log=True,
+            warn=True,
         )
         residual = float(log["err"][-1])
         if not isfinite(residual) or residual >= self.stopping_threshold:
@@ -157,12 +189,18 @@ class SinkhornOT:
             )
         diagnostics = _diagnostics(plan, matrix, a, b, self.marginal_tolerance)
         return DenseCoupling(
-            torch.from_numpy(plan), mass_tolerance=self.marginal_tolerance,
-            source_positions=source_positions, target_positions=target_positions,
+            torch.from_numpy(plan),
+            mass_tolerance=self.marginal_tolerance,
+            source_positions=source_positions,
+            target_positions=target_positions,
             metadata={
-                "solver": "sinkhorn_log", "config": asdict(self), "pot_version": pot.__version__,
+                "solver": "sinkhorn_log",
+                "config": asdict(self),
+                "pot_version": pot.__version__,
                 "diagnostics": {
-                    **diagnostics, "iterations": int(log["niter"]) + 1, "target_l2_error": residual,
+                    **diagnostics,
+                    "iterations": int(log["niter"]) + 1,
+                    "target_l2_error": residual,
                 },
             },
         )

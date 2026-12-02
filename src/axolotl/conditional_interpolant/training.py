@@ -40,8 +40,12 @@ class TrainingConfig:
 
 
 def _sample_batch(
-    source: Tensor, target: Tensor, coupling: Coupling, count: int,
-    pair_generator: torch.Generator, time_generator: torch.Generator,
+    source: Tensor,
+    target: Tensor,
+    coupling: Coupling,
+    count: int,
+    pair_generator: torch.Generator,
+    time_generator: torch.Generator,
 ) -> tuple[Tensor, Tensor, Tensor]:
     source_indices, target_indices = coupling.sample(count, generator=pair_generator)
     time = torch.rand(count, device=source.device, dtype=source.dtype, generator=time_generator)
@@ -49,7 +53,9 @@ def _sample_batch(
 
 
 def _energy(
-    model: Interpolant, geometry: Geometry, batch: tuple[Tensor, Tensor, Tensor],
+    model: Interpolant,
+    geometry: Geometry,
+    batch: tuple[Tensor, Tensor, Tensor],
 ) -> Tensor:
     position, velocity = model.position_and_velocity(*batch)
     return geometry.squared_norm(position, velocity)
@@ -57,8 +63,11 @@ def _energy(
 
 @torch.no_grad()
 def _validation_energy(
-    model: Interpolant, geometry: Geometry, samples: tuple[Tensor, Tensor, Tensor],
-    batch_size: int, step: int,
+    model: Interpolant,
+    geometry: Geometry,
+    samples: tuple[Tensor, Tensor, Tensor],
+    batch_size: int,
+    step: int,
 ) -> float:
     total = samples[0].new_zeros(())
     count = len(samples[0])
@@ -75,8 +84,13 @@ def _validation_energy(
 
 @torch.enable_grad()
 def fit_interpolant(
-    model: LearnedInterpolant, source: Tensor, target: Tensor, *,
-    geometry: Geometry, coupling: Coupling, config: TrainingConfig,
+    model: LearnedInterpolant,
+    source: Tensor,
+    target: Tensor,
+    *,
+    geometry: Geometry,
+    coupling: Coupling,
+    config: TrainingConfig,
 ) -> dict:
     """Fit in place, restore the best validation state and return its training report.
 
@@ -85,15 +99,25 @@ def fit_interpolant(
     """
     if torch.is_inference_mode_enabled():
         raise RuntimeError("Interpolant fitting requires inference mode to be disabled")
-    validate_populations(source, target, coupling, latent_dim=model.config.latent_dim,
-                         parameter=next(model.parameters()))
+    validate_populations(
+        source,
+        target,
+        coupling,
+        latent_dim=model.config.latent_dim,
+        parameter=next(model.parameters()),
+    )
     source, target = source.detach(), target.detach()
     seeds, (train_pairs, train_times, val_pairs, val_times) = training_streams(
-        config.seed, source.device,
+        config.seed,
+        source.device,
     )
-    validation = _sample_batch(source, target, coupling, config.validation_samples, val_pairs, val_times)
+    validation = _sample_batch(
+        source, target, coupling, config.validation_samples, val_pairs, val_times
+    )
     model.eval()
-    linear_energy = _validation_energy(LinearInterpolant(), geometry, validation, config.batch_size, 0)
+    linear_energy = _validation_energy(
+        LinearInterpolant(), geometry, validation, config.batch_size, 0
+    )
     initial_energy = _validation_energy(model, geometry, validation, config.batch_size, 0)
     validation_history = [{"step": 0, "energy": initial_energy}]
     training_history = []
@@ -137,13 +161,19 @@ def fit_interpolant(
     optimizer.zero_grad(set_to_none=True)
     model.eval()
     report = {
-        "config": asdict(config), "training_history": training_history,
-        "validation_history": validation_history, "linear_validation_energy": linear_energy,
-        "best_step": best_step, "best_validation_energy": best_energy,
-        "steps_completed": step, "stopping_reason": stopping_reason,
+        "config": asdict(config),
+        "training_history": training_history,
+        "validation_history": validation_history,
+        "linear_validation_energy": linear_energy,
+        "best_step": best_step,
+        "best_validation_energy": best_energy,
+        "steps_completed": step,
+        "stopping_reason": stopping_reason,
         "runtime": {
-            "torch_version": str(torch.__version__), "device": str(source.device),
-            "dtype": str(source.dtype), "generator_seeds": seeds,
+            "torch_version": str(torch.__version__),
+            "device": str(source.device),
+            "dtype": str(source.dtype),
+            "generator_seeds": seeds,
             "torch_threads": torch.get_num_threads(),
             "torch_interop_threads": torch.get_num_interop_threads(),
             "deterministic_debug_mode": torch.get_deterministic_debug_mode(),

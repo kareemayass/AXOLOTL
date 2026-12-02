@@ -7,11 +7,16 @@ from .optimal_transport import Coupling
 
 
 def validate_populations(
-    source: Tensor, target: Tensor, coupling: Coupling, *,
-    latent_dim: int, parameter: Tensor,
+    source: Tensor,
+    target: Tensor,
+    coupling: Coupling,
+    *,
+    latent_dim: int,
+    parameter: Tensor,
 ) -> None:
     for name, states, positions in (
-        ("source", source, coupling.source_positions), ("target", target, coupling.target_positions),
+        ("source", source, coupling.source_positions),
+        ("target", target, coupling.target_positions),
     ):
         if not isinstance(states, Tensor) or states.layout != torch.strided:
             raise TypeError(f"{name} population must be a dense tensor")
@@ -26,12 +31,13 @@ def validate_populations(
 
 
 def training_streams(
-    seed: int, device: torch.device,
+    seed: int,
+    device: torch.device,
 ) -> tuple[list[int], tuple[torch.Generator, ...]]:
     """Return seeds and generators in train-pair/time, validation-pair/time order."""
     seeds = [(seed + offset) % 2**63 for offset in range(4)]
     generators = tuple(
         torch.Generator(device=placement).manual_seed(value)
-        for placement, value in zip(("cpu", device, "cpu", device), seeds)
+        for placement, value in zip(("cpu", device, "cpu", device), seeds, strict=False)
     )
     return seeds, generators
