@@ -1,4 +1,0 @@
-# Separate lightweight inspection constraints; do not modify the legacy CPU lock.
-# Tested with CPython 3.10.22 on Linux x86_64; macOS execution is not yet validated.
-h5py==3.12.1
-numpy==1.26.4
