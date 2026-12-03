@@ -1,4 +1,4 @@
-# Module 8 computational validation
+# Module 8 perturbation evaluation validation
 
 ## Verified run
 
@@ -30,9 +30,9 @@ command. Append the indicated discovery pattern to select a Module 8 subset.
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
   "$env_root/venv/bin/python" -B -m unittest discover -s tests -v
 # Analytical and synthetic subset
-# -p test_biological_fidelity.py
+# -p test_perturbation_evaluation.py
 # Representative-dimensional subset
-# -p test_biological_fidelity_scale.py
+# -p test_perturbation_evaluation_scale.py
 ```
 
 ## Independently derived expectations
@@ -67,7 +67,7 @@ OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREAD
   response RMSE 0, target F1 0.5 and direction recovery 0.5.
 
 The fixtures are deterministic software inputs. The
-[Module 8 specification](../docs/specifications/biological_fidelity.md)
+[Module 8 specification](../docs/specifications/perturbation_evaluation.md)
 defines the metric conventions and undefined cases. Linux CI, PCLS
 experiments, biological validation, research asset integration and performance
 characterization beyond the reported local test timings were unrun.

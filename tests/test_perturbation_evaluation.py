@@ -9,7 +9,7 @@ if find_spec("torch"):
     import torch
     from torch import nn
 
-    from axolotl.biological_fidelity import (
+    from axolotl.perturbation_evaluation import (
         ExpressionPopulation,
         Intervention,
         MatchingConfig,
@@ -39,7 +39,7 @@ if find_spec("torch"):
     )
 
 
-@unittest.skipUnless(find_spec("torch"), "Biological fidelity tests require PyTorch")
+@unittest.skipUnless(find_spec("torch"), "Perturbation evaluation tests require PyTorch")
 class ResponseTests(unittest.TestCase):
     def test_perfect_opposite_and_wrong_magnitude(self):
         genes = ("a", "b", "c", "d")
@@ -193,7 +193,7 @@ class ResponseTests(unittest.TestCase):
             ResponseVector(x[0], ("g", "g"))
 
 
-@unittest.skipUnless(find_spec("torch"), "Biological fidelity tests require PyTorch")
+@unittest.skipUnless(find_spec("torch"), "Perturbation evaluation tests require PyTorch")
 class RecoveryTests(unittest.TestCase):
     def test_sets_rank_ties_and_unrepresented_reference(self):
         universe = TargetUniverse(tuple("ABCDE"))
@@ -403,7 +403,7 @@ class RecoveryTests(unittest.TestCase):
             ResponseMatrix(r, ("one",), targets)
 
 
-@unittest.skipUnless(find_spec("torch"), "Biological fidelity tests require PyTorch")
+@unittest.skipUnless(find_spec("torch"), "Perturbation evaluation tests require PyTorch")
 class ComparisonTests(unittest.TestCase):
     def test_reproducible_sampling_when_multiple_alternatives_match(self):
         names = tuple("abcd")

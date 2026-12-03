@@ -34,7 +34,7 @@ conditional interpolant.
 | [ODE integration](docs/specifications/ode_integration.md) | Reconstruct ordered trajectories with adaptive Dormand–Prince or fixed-step RK4 integration. |
 | [Trajectory segmentation](docs/specifications/trajectory_segmentation.md) | Measure geometric progress and reconstruct states at shared segment boundaries. |
 | [Transcriptional characterization](docs/specifications/transcriptional_characterization.md) | Decode expected expression and summarize signed changes and cellular heterogeneity. |
-| [Biological fidelity testing](docs/specifications/biological_fidelity.md) | Evaluate supplied perturbations, response distinguishability, and intervention recovery. |
+| [Perturbation evaluation](docs/specifications/perturbation_evaluation.md) | Evaluate supplied perturbations, response distinguishability, and intervention recovery. |
 
 The implemented core operates on caller-supplied tensors and accepts a
 model-independent decoder. Planned research stages include UNAGI integration,

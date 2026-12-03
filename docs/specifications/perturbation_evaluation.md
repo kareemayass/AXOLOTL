@@ -1,4 +1,4 @@
-# Biological fidelity testing specification
+# Perturbation evaluation specification
 
 Module 8 separates response agreement, intervention distinguishability and
 target recovery. The routines accept caller-supplied forward and inverse
@@ -8,7 +8,7 @@ The [research design](research_design.md) records the experimental scope.
 
 ## Tensor interfaces
 
-Import the interfaces from `axolotl.biological_fidelity`. Use dense, finite
+Import the interfaces from `axolotl.perturbation_evaluation`. Use dense, finite
 float32 or float64 tensors. Expression and model expression outputs are
 nonnegative. Preserve ordered identifiers exactly, including case.
 
@@ -203,7 +203,7 @@ is B and the known synthetic target is A. Their responses agree exactly.
 ```python
 import torch
 
-from axolotl.biological_fidelity import (
+from axolotl.perturbation_evaluation import (
     ExpressionPopulation,
     Intervention,
     ResponseVector,
@@ -240,6 +240,6 @@ assert result.support.f1 == 0.0
 assert diagnostics.mutual_coherence == 1.0 and diagnostics.rank_deficient
 ```
 
-See the [validation report](../../tests/biological_fidelity_validation.md)
+See the [validation report](../../tests/perturbation_evaluation_validation.md)
 for analytical and representative-size software evidence. Experimental
 fidelity requires separately authorized, data-specific evaluation.

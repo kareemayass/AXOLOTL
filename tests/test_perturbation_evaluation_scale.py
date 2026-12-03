@@ -7,7 +7,7 @@ from importlib.util import find_spec
 if find_spec("torch"):
     import torch
 
-    from axolotl.biological_fidelity import (
+    from axolotl.perturbation_evaluation import (
         ExpressionPopulation,
         Intervention,
         ResponseMatrix,
@@ -18,7 +18,7 @@ if find_spec("torch"):
     )
 
 
-@unittest.skipUnless(find_spec("torch"), "Biological fidelity tests require PyTorch")
+@unittest.skipUnless(find_spec("torch"), "Perturbation evaluation tests require PyTorch")
 class RepresentativeFidelityTests(unittest.TestCase):
     def test_5000_cells_1993_genes_118_targets_clipping_and_nonunique_recovery(self):
         cells, genes, targets = 5000, 1993, 118
