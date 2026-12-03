@@ -86,6 +86,17 @@ UNAGI decoder integration and selection of the pseudocount and threshold
 for the experimental expression scale remain open. The descriptive
 statistics carry no hypothesis tests or conclusions about therapeutic effects.
 
+## Biological fidelity testing
+
+Module 8 evaluates supplied forward and inverse methods through separate
+response, distinguishability and recovery diagnostics. The planned PCLS
+benchmark uses nifedipine and nintedanib and evaluates the two fibrotic
+subgroups independently. Expression scale, recipient scope, calibration,
+reference-target identity and the evaluation partition must be made explicit
+for any experiment. These software checks do not select a perturbation
+mechanism or establish biological fidelity. See the
+[evaluation specification](biological_fidelity.md).
+
 ## Pipeline
 
 1. Latent representation

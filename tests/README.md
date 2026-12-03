@@ -70,5 +70,11 @@ paired changes, population variability, threshold equality, log-fold changes,
 batch equivalence, optional profile retention, numerical stability, decoder
 state preservation and input validation on synthetic CPU tensors.
 
+`test_biological_fidelity.py` verifies response and recovery metrics,
+distinguishability, matching and repeated-run stability using analytical
+software fixtures. `test_biological_fidelity_scale.py` checks 5,000 cells,
+1,993 genes and 118 targets with sparse-valued fractional synthetic inputs.
+See the [Module 8 validation report](biological_fidelity_validation.md).
+
 `test_shared_execution.py` checks random stream construction, restoration of
 module modes on success and failure, and independent model state snapshots.
