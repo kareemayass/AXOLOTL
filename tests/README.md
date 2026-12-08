@@ -78,3 +78,7 @@ See the [Module 8 validation report](perturbation_evaluation_validation.md).
 
 `test_shared_execution.py` checks random stream construction, restoration of
 module modes on success and failure, and independent model state snapshots.
+
+`test_trajectory_evaluation.py` checks exact neighbour distances and self-exclusion,
+independent kernel-matrix expectations for signed MMD²ᵤ, population geometric
+progress and expected-expression diagnostics on synthetic fixtures.
