@@ -15,10 +15,21 @@ inverse therapeutic discovery in single-cell latent spaces.
   interpolation to isolate the contribution of interpolation geometry.
   Global OT is the intended initial strategy, subject to feasibility.
 
-These choices belong to experiment configuration. The specific latent
-representation, solver settings for IPF, any use of minibatch coupling and
-the identity evaluation protocol require separate resolution. Scientific
-evaluation follows implementation and software validation.
+The original IPF latent-space trajectory pilot used the released UNAGI `obsm/z` coordinates.
+Split 90% training and 10% held-out cells, jointly stratified by disease
+grade and cell type. Donor identifiers remain metadata and play no role in
+partition membership. Fit geometry on the training partition across all
+modeled cell types and grades. Fit the training coupling only on eligible
+training alveolar fibroblasts. The holdout evaluates AXOLOTL within the
+released representation and provides a cell-level comparison.
+
+The comparison also includes OT linear interpolation. Its separate held-out
+coupling accesses healthy cells directly. Reserve disjoint healthy scoring
+cells where feasible and disclose construction and reference sample sizes.
+Use the same advanced-IPF initialization cells in all three arms. Exclude
+those cells and the linear construction targets from common evaluation
+references. [Trajectory evaluation](trajectory_evaluation.md) defines the
+diagnostics and the reference protocol.
 
 ## Controlled velocity-field comparison
 
@@ -62,7 +73,12 @@ population batch size. Record the output grid and numerical diagnostics
 with the experiment provenance. Solver agreement and scientific trajectory
 evaluation are separate checks.
 
-## Population trajectory segmentation
+## Population trajectory progress and segmentation
+
+The original pilot evaluated all three methods at equally spaced normalized
+population-mean geometric progress using the same fitted RBF. A bounded
+convergence comparison informed the sampled time resolution. The evaluation
+grid was independent of intervention segmentation.
 
 Characterize movement in both OT-CFM and MFM using the same fitted RBF
 geometry. Segment each population trajectory by equal increments of its
@@ -85,6 +101,17 @@ expected-expression decoder, pseudocount and meaningful-change threshold.
 UNAGI decoder integration and selection of the pseudocount and threshold
 for the experimental expression scale remain open. The descriptive
 statistics carry no hypothesis tests or conclusions about therapeutic effects.
+
+## Perturbation evaluation
+
+Module 8 evaluates supplied forward and inverse methods through separate
+response, distinguishability and recovery diagnostics. The planned PCLS
+benchmark uses nifedipine and nintedanib and evaluates the two fibrotic
+subgroups independently. Expression scale, recipient scope, calibration,
+reference-target identity and the evaluation partition must be made explicit
+for any experiment. These software checks do not select a perturbation
+mechanism or establish biological fidelity. See the
+[evaluation specification](perturbation_evaluation.md).
 
 ## Pipeline
 
