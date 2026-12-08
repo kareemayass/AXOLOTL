@@ -1,0 +1,223 @@
+{
+  "ipf-trajectory-20261203-01": {
+    "inventory": "manifest.json",
+    "sha256": "82da768b7816b6ee871d4f4e5a5e41b5044d72948b02c8bf18d8722bb1db86d2",
+    "requires": [],
+    "recipe": "aggregate/reproduce.md",
+    "controls": [
+      "aggregate/independent_checks.json"
+    ]
+  },
+  "ipf-conditional-interpolant-validation-20261203-01": {
+    "inventory": "SHA256SUMS",
+    "sha256": "b900db8860e2e3f9910d830e90010594e6c769530e1e9a79efc56becc227c75e",
+    "requires": [
+      "ipf-trajectory-20261203-01",
+      "ipf-trajectory-pca-20261203-01"
+    ]
+  },
+  "ipf-velocity-validation-20261203-01": {
+    "inventory": "SHA256SUMS",
+    "sha256": "08a8d0c8a7e73249397f4f6cbf31bdfe1a6959d7a0c01c68c3dd774cdf48bf02",
+    "requires": [
+      "ipf-conditional-interpolant-validation-20261203-01",
+      "ipf-trajectory-20261203-01",
+      "ipf-trajectory-pca-20261203-01"
+    ]
+  },
+  "ipf-external-trajectory-comparison-20261203-01": {
+    "inventory": "SHA256SUMS",
+    "sha256": "371f8a752201688d6ad0ffb46c4221432cae056b03d6021f68e22f82fd013e4f",
+    "requires": [
+      "ipf-velocity-validation-20261203-01",
+      "ipf-conditional-interpolant-validation-20261203-01",
+      "ipf-trajectory-20261203-01",
+      "ipf-trajectory-pca-20261203-01"
+    ],
+    "recipe": "reproduce.md",
+    "controls": [
+      "results/sensitivity_and_checks.json"
+    ]
+  },
+  "ipf-biological-characterization-20261203-01": {
+    "inventory": "SHA256SUMS",
+    "sha256": "88f53fa48ee821263e9f6875edbc2a1adaa58bd04e6261f9893c836f1e746557",
+    "requires": [
+      "ipf-external-trajectory-comparison-20261203-01",
+      "ipf-latent-biology-20261203-01",
+      "ipf-trajectory-20261203-01"
+    ]
+  },
+  "ipf-continuous-landscape-20261207-01": {
+    "inventory": "SHA256SUMS",
+    "sha256": "a1feb1b487a965e05cd582499c5ca31e05f6c7fa7bf1afc0dfd58415a1d2c21e",
+    "requires": [
+      "ipf-external-trajectory-comparison-20261203-01",
+      "ipf-biological-characterization-20261203-01",
+      "ipf-grade-direction-sensitivity-20261205-01",
+      "ipf-convergence-investigation-20261204-01",
+      "ipf-decoder-kompot-feasibility-20261205-01",
+      "ipf-perturbation-responsiveness-20261205-01",
+      "ipf-conditional-interpolant-validation-20261203-01",
+      "ipf-trajectory-20261203-01",
+      "ipf-velocity-validation-20261203-01"
+    ],
+    "recipe": "REPRODUCE.md",
+    "controls": [
+      "readiness.csv",
+      "model_hashes.json"
+    ]
+  },
+  "ipf-generated-response-fidelity-20261207-01": {
+    "inventory": "SHA256SUMS",
+    "sha256": "063a2ab54515d2e3f3004cdd3cc311f930ebd165f0c1afa7ee7c2990382c0cbd",
+    "requires": [
+      "ipf-continuous-landscape-20261207-01",
+      "ipf-trajectory-20261203-01"
+    ],
+    "recipe": "REPORT.md",
+    "controls": [
+      "binding.json",
+      "cluster_input_checks.json",
+      "cluster_parity.json"
+    ]
+  },
+  "ipf-encoder-consistent-populations-20261207-01": {
+    "inventory": "SHA256SUMS",
+    "sha256": "473345c97abdddd652361ca37d67e2a9b7f09743d51f7ea2edcd7324d7c809cd",
+    "requires": [
+      "ipf-generated-response-fidelity-20261207-01",
+      "ipf-trajectory-20261203-01",
+      "ipf-conditional-interpolant-validation-20261203-01",
+      "ipf-biological-characterization-20261203-01",
+      "ipf-velocity-validation-20261203-01"
+    ],
+    "recipe": "REPRODUCE.md",
+    "controls": [
+      "binding_checks.json",
+      "native_check.txt",
+      "final_checks.txt"
+    ]
+  },
+  "ipf-molecular-optimization-transport-recovery-20261207-01": {
+    "inventory": "SHA256SUMS",
+    "sha256": "32be2f62ef80e7079c3c748a0097d7e68d093d0d7998085f3cdd46fafbeef052",
+    "requires": [
+      "ipf-encoder-consistent-populations-20261207-01",
+      "ipf-generated-response-fidelity-20261207-01",
+      "ipf-conditional-interpolant-validation-20261203-01",
+      "ipf-biological-characterization-20261203-01"
+    ],
+    "recipe": "REPRODUCE.md",
+    "controls": [
+      "archive_parity.csv",
+      "verification.csv",
+      "iterations.csv"
+    ]
+  },
+  "ipf-grade-direction-sensitivity-20261205-01": {
+    "inventory": "SHA256SUMS",
+    "sha256": "0fbcf31022d95b346d389b70d33002d24a0d3fdfcddf2963995b7b7641464d70",
+    "requires": [
+      "ipf-trajectory-20261203-01",
+      "ipf-decoder-independent-dynamics-20261204-01",
+      "ipf-trajectory-diffusion-20261203-01"
+    ]
+  },
+  "ipf-convergence-investigation-20261204-01": {
+    "inventory": "SHA256SUMS",
+    "sha256": "fd74b8de4ee4b1a9b2cca0818e19691e1cb3372867ab7c519bb22cb99cf5e185",
+    "requires": [
+      "ipf-external-trajectory-comparison-20261203-01",
+      "ipf-decoder-independent-dynamics-20261204-01",
+      "ipf-biological-characterization-20261203-01",
+      "ipf-conditional-interpolant-validation-20261203-01",
+      "ipf-continuous-dynamics-20261204-01",
+      "ipf-latent-biology-20261203-01",
+      "ipf-trajectory-20261203-01",
+      "ipf-velocity-validation-20261203-01"
+    ]
+  },
+  "ipf-decoder-kompot-feasibility-20261205-01": {
+    "inventory": "SHA256SUMS",
+    "sha256": "a10150d12e4432f807d775cb8fb23fde72fb9f8f9d4c750ba279762e890a4a63",
+    "requires": [
+      "ipf-external-trajectory-comparison-20261203-01",
+      "unagi-reconstruction-audit-20261204-01",
+      "ipf-biological-characterization-20261203-01",
+      "ipf-trajectory-20261203-01"
+    ]
+  },
+  "ipf-perturbation-responsiveness-20261205-01": {
+    "inventory": "SHA256SUMS",
+    "sha256": "a939d8aaa691bbcef08ca1e1be7ce27052d2e8c79ecf164bec1092cbc4f91279",
+    "requires": [
+      "ipf-trajectory-20261203-01"
+    ]
+  },
+  "ipf-trajectory-pca-20261203-01": {
+    "inventory": "SHA256SUMS",
+    "sha256": "494c209b63f8b48eff84c141cf4c9765e8a5503f1ed44b4f6a42c591c2e570da",
+    "requires": [
+      "ipf-trajectory-20261203-01"
+    ]
+  },
+  "ipf-latent-biology-20261203-01": {
+    "inventory": "SHA256SUMS",
+    "sha256": "4015ad11b17d2707a1ec56e278e618c03537b9aecd3dd153a68143ecb3b8d52c",
+    "requires": [
+      "ipf-trajectory-20261203-01",
+      "ipf-trajectory-joint-umap-20261203-01"
+    ]
+  },
+  "ipf-trajectory-diffusion-20261203-01": {
+    "inventory": "SHA256SUMS",
+    "sha256": "00cefe64ee4485c94c1dfe86e9df3094e221de000220b47840c5aed58b94e52e",
+    "requires": [
+      "ipf-trajectory-20261203-01",
+      "ipf-trajectory-joint-umap-20261203-01",
+      "ipf-trajectory-pca-20261203-01"
+    ]
+  },
+  "ipf-decoder-independent-dynamics-20261204-01": {
+    "inventory": "SHA256SUMS",
+    "sha256": "152991228e6a1c8d762ffe92eaee8df02d53087ceb3da544a7c35f9d7ec0ef49",
+    "requires": [
+      "ipf-external-trajectory-comparison-20261203-01",
+      "ipf-biological-characterization-20261203-01",
+      "ipf-conditional-interpolant-validation-20261203-01",
+      "ipf-continuous-dynamics-20261204-01",
+      "ipf-trajectory-20261203-01",
+      "ipf-velocity-validation-20261203-01"
+    ]
+  },
+  "unagi-reconstruction-audit-20261204-01": {
+    "inventory": "SHA256SUMS",
+    "sha256": "e2ade72c63787f7f202e5a450e84c58caca989f7af6bb3bbb6a66441ca9a4d2d",
+    "requires": [
+      "ipf-biological-characterization-20261203-01",
+      "ipf-latent-biology-20261203-01",
+      "ipf-trajectory-20261203-01"
+    ]
+  },
+  "ipf-trajectory-joint-umap-20261203-01": {
+    "inventory": "SHA256SUMS",
+    "sha256": "8ab3f4e79176f88e9aa4066199ba9e8162f06d3d4846f5970e7e712dd03546ca",
+    "requires": [
+      "ipf-trajectory-20261203-01",
+      "ipf-trajectory-pca-20261203-01"
+    ]
+  },
+  "ipf-continuous-dynamics-20261204-01": {
+    "inventory": "SHA256SUMS",
+    "sha256": "2a86fa694526b9f896c611c2677c38fe5484b816765712cef0a55453e169de1c",
+    "requires": [
+      "ipf-biological-characterization-20261203-01",
+      "ipf-conditional-interpolant-validation-20261203-01",
+      "ipf-external-trajectory-comparison-20261203-01",
+      "ipf-latent-biology-20261203-01",
+      "ipf-trajectory-20261203-01",
+      "ipf-velocity-validation-20261203-01"
+    ]
+  }
+}
