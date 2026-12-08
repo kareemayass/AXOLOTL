@@ -1,8 +1,22 @@
 """Independent software fixtures for trajectory evaluation."""
 
+import json
 import math
+import subprocess
+import sys
+import tempfile
 import unittest
-from importlib.util import find_spec
+from importlib.util import find_spec, module_from_spec, spec_from_file_location
+from pathlib import Path
+
+if find_spec("numpy"):
+    import numpy as np
+
+    path = Path(__file__).resolve().parents[1] / "scripts" / "prepare_ipf_trajectory.py"
+    spec = spec_from_file_location("prepare_ipf_trajectory", path)
+    assert spec is not None and spec.loader is not None
+    adapter = module_from_spec(spec)
+    spec.loader.exec_module(adapter)
 
 if find_spec("torch"):
     import torch
@@ -15,6 +29,53 @@ if find_spec("torch"):
         nearest_neighbours,
         reference_bandwidth,
     )
+
+
+@unittest.skipUnless(find_spec("numpy"), "Partition checks require NumPy")
+class PartitionTests(unittest.TestCase):
+    def test_stratified_reproducibility_and_order(self):
+        grades = np.array(["0"] * 24 + ["3"] * 16)
+        labels = np.array(["a"] * 12 + ["b"] * 12 + ["a"] * 16)
+        ids = np.array([f"cell-{i}" for i in range(40)])
+        held = adapter.stratified_test(grades, labels, seed=278)
+        np.testing.assert_array_equal(held, adapter.stratified_test(grades, labels, seed=278))
+        self.assertEqual(held.sum(), 4)
+        self.assertEqual([held[:12].sum(), held[12:24].sum(), held[24:].sum()], [1, 1, 2])
+        self.assertFalse(set(ids[held]).intersection(ids[~held]))
+        self.assertEqual(ids[held].tolist(), [ids[i] for i in range(len(ids)) if held[i]])
+        self.assertNotEqual(adapter.ordered_hash(ids), adapter.ordered_hash(ids[::-1]))
+        self.assertNotEqual(adapter.ordered_hash(("ab", "c")), adapter.ordered_hash(("a", "bc")))
+        with self.assertRaises(ValueError):
+            adapter.stratified_test(grades, labels[:-1], seed=278)
+
+
+@unittest.skipUnless(find_spec("numpy"), "Pilot reporting requires NumPy")
+class PilotReportingTests(unittest.TestCase):
+    def test_incomplete_evaluation_cannot_create_a_final_report(self):
+        script = Path(__file__).resolve().parents[1] / "scripts" / "report_ipf_trajectory.py"
+        with tempfile.TemporaryDirectory() as directory:
+            metrics = Path(directory) / "metrics.json"
+            output = Path(directory) / "final"
+            for record in ({}, {"completed": False}, {"completed": 1}):
+                with self.subTest(record=record):
+                    metrics.write_text(json.dumps(record))
+                    result = subprocess.run(
+                        [
+                            sys.executable,
+                            "-B",
+                            str(script),
+                            "--metrics",
+                            str(metrics),
+                            "--out",
+                            str(output),
+                        ],
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn("completed=true", result.stderr)
+                    self.assertFalse(output.exists())
 
 
 @unittest.skipUnless(find_spec("torch"), "Evaluation checks require PyTorch")

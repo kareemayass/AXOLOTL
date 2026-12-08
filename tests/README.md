@@ -82,3 +82,6 @@ module modes on success and failure, and independent model state snapshots.
 `test_trajectory_evaluation.py` checks exact neighbour distances and self-exclusion,
 independent kernel-matrix expectations for signed MMD²ᵤ, population geometric
 progress and expected-expression diagnostics on synthetic fixtures.
+
+The original IPF pilot fixtures also check partition allocation and ordering
+and the final-report completion requirement.
