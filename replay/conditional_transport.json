@@ -1,0 +1,16 @@
+{
+  "population_bundle": "ipf-encoder-consistent-populations-20261207-01",
+  "bundle": "ipf-molecular-optimization-transport-recovery-20261207-01",
+  "transport_archive": "transport_panel1_rbf_1.npz",
+  "molecular_archive": "molecular_objectives_panel1_rbf_1.npz",
+  "source": "first 60-pair panel, nine RBF molecular path snapshots",
+  "target": "100 healthy reference aggregates in inputs.npz reference[0] order",
+  "cost": "squared Euclidean in recomputed latent coordinates",
+  "masses": "uniform source and target for balanced solvers; nearest retains source masses",
+  "exact_max_iterations": 100000,
+  "marginal_tolerance": 1e-8,
+  "entropy_fraction_of_optimal_cost": 0.25,
+  "entropy_iterations": 5000,
+  "entropy_stop": 1e-12,
+  "absolute_replay_tolerance": 1e-10
+}
