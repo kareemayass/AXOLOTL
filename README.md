@@ -41,6 +41,11 @@ model-independent decoder. Planned research stages include UNAGI integration,
 gene modulation, inverse intervention optimization, and compound nomination
 and evaluation.
 
+The [molecular landscape and recovery workflows](docs/reproducibility/molecular_workflows.md)
+generate encoder-consistent paths, evaluate direct aggregate perturbations against
+position-specific healthy references, and characterize paired recovery paths.
+Their historical IPF settings describe bounded feasibility experiments.
+
 ## Install and test
 
 Use managed **CPython 3.10.22** and **uv 0.13.6**. Choose the setup for your
