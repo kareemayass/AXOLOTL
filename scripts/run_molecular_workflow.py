@@ -1,4 +1,4 @@
-"""Generate molecular paths, evaluate position-specific laws, or characterize paired recovery."""
+"""Replay the historical molecular feasibility workflow (latent-chord approximation)."""
 
 import argparse
 import hashlib
@@ -17,10 +17,10 @@ import torch
 
 import axolotl
 from axolotl.geometry import EuclideanGeometry, RBFGeometry
-from axolotl.molecular.optimization import optimize_path
+from axolotl.molecular.optimization import historical_optimize_path
 from axolotl.molecular.paths import (
-    geometric_progress,
-    path_measures,
+    historical_chord_measures,
+    historical_chord_progress,
     reference_scale,
     sample_path,
     sample_progress,
@@ -92,6 +92,10 @@ def previous(folder, stage):
 
 
 def path_series(source, target, encoder, geometry, scale, cfg):
+    print(
+        "Historical feasibility replay: geometry uses latent chords, not continuous energy.",
+        file=sys.stderr,
+    )
     settings = cfg["path"]
     nodes = settings["nodes"]
     if settings["method"] == "straight":
@@ -99,7 +103,7 @@ def path_series(source, target, encoder, geometry, scale, cfg):
         diagnostics = {}
     elif settings["method"] == "optimized":
         lo, hi = torch.minimum(source, target), torch.maximum(source, target)
-        opt = optimize_path(
+        opt = historical_optimize_path(
             source,
             target,
             encoder,
@@ -123,12 +127,12 @@ def path_series(source, target, encoder, geometry, scale, cfg):
     levels = source.new_tensor(settings["levels"])
     mode = settings["progress"]
     if mode == "geometric":
-        sampled = geometric_progress(
+        sampled = historical_chord_progress(
             knots, encoder, geometry, scale, grid_nodes=settings["arc_nodes"], levels=levels
         )
         times, q, z = sampled.times, sampled.molecular, sampled.latent
     elif mode == "molecular":
-        steps = path_measures(knots, encoder, geometry, scale).molecular_steps
+        steps = historical_chord_measures(knots, encoder, geometry, scale).molecular_steps
         sampled = sample_progress(knots, encoder, steps=steps, levels=levels)
         times, q, z = sampled.times, sampled.molecular, sampled.latent
     elif mode == "parameter":
@@ -436,6 +440,7 @@ def main():
         head = ref.read_text().strip() if ref.is_file() else None
     manifest = dict(
         stage=args.stage,
+        workflow_semantics="historical molecular feasibility replay; latent-chord approximation",
         config=cfg,
         dependencies=dependencies,
         command=sys.argv,

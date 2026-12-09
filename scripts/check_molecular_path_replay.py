@@ -12,10 +12,10 @@ from check_historical_encoding import historical_encoder
 
 from axolotl.adapters.historical_unagi import released_latent
 from axolotl.geometry import EuclideanGeometry, RBFGeometry
-from axolotl.molecular.optimization import optimize_path
+from axolotl.molecular.optimization import historical_optimize_path
 from axolotl.molecular.paths import (
-    geometric_progress,
-    path_measures,
+    historical_chord_measures,
+    historical_chord_progress,
     reference_scale,
     sample_progress,
 )
@@ -56,7 +56,7 @@ def main():
         source, target = q[a], q[b]
 
     def solve(source, target, metric, budget):
-        return optimize_path(
+        return historical_optimize_path(
             source,
             target,
             encoder,
@@ -81,7 +81,7 @@ def main():
         compare("molecular knots", knots, expected["q"])
         compare("encoded knots", encoder(knots), expected["z"])
     levels = torch.linspace(0, 1, config["progress_positions"], dtype=knots.dtype)
-    samples = geometric_progress(
+    samples = historical_chord_progress(
         knots, encoder, geometry, scale, grid_nodes=config["geometric_arc_nodes"], levels=levels
     )
     with np.load(member(follow, "values_panel0_rbf_1.npz")) as expected:
@@ -99,7 +99,7 @@ def main():
         ]
     )
     compare("latent D15 support", support, expected)
-    steps = path_measures(knots, encoder, geometry, scale).molecular_steps
+    steps = historical_chord_measures(knots, encoder, geometry, scale).molecular_steps
     with np.load(member(follow, "mol_arc_panel0_rbf_1.npz")) as expected:
         compare(
             "molecular times",

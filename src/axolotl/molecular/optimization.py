@@ -6,7 +6,7 @@ from math import isfinite
 import torch
 from torch import Tensor
 
-from .paths import path_measures, straight_path
+from .paths import historical_chord_measures, straight_path
 
 
 @dataclass(frozen=True)
@@ -19,7 +19,7 @@ class OptimizationResult:
     updates: int
 
 
-def optimize_path(
+def historical_optimize_path(
     source,
     target,
     encoder,
@@ -62,7 +62,7 @@ def optimize_path(
     ).any():
         raise ValueError("bounds exclude an endpoint")
     with torch.no_grad():
-        baseline = path_measures(base, encoder, geometry, scale)
+        baseline = historical_chord_measures(base, encoder, geometry, scale)
         if (baseline.latent_energy <= 0).any() or (baseline.molecular_energy <= 0).any():
             raise ValueError("straight-path normalization requires positive energies")
         lo = (lower[:, None] - base) / scale
@@ -71,7 +71,7 @@ def optimize_path(
         hi[:, [0, -1]] = 0
 
     def objective(u):
-        measures = path_measures(base + u * scale, encoder, geometry, scale)
+        measures = historical_chord_measures(base + u * scale, encoder, geometry, scale)
         return (
             measures.latent_energy / baseline.latent_energy
             + molecular_weight * measures.molecular_energy / baseline.molecular_energy
@@ -111,3 +111,13 @@ def optimize_path(
                 raise RuntimeError("projected line search exhausted")
             u = candidate
     raise RuntimeError("unreachable optimizer state")
+
+
+def optimize_path(*args, **kwargs):
+    """Compatibility entry point for the superseded historical optimizer."""
+    from warnings import warn
+
+    warn(
+        "optimize_path minimizes the historical latent-chord objective", FutureWarning, stacklevel=2
+    )
+    return historical_optimize_path(*args, **kwargs)

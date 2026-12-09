@@ -1,4 +1,6 @@
-# Molecular landscape and recovery workflows
+# Historical molecular landscape and recovery workflows
+
+The optimized workflow and geometric-progress readout use the superseded latent-chord approximation. Replay verifies archived computations. For current energy evaluation use the [continuous molecular path specification](../specifications/molecular_paths.md).
 
 Use three fresh private output directories. The historical configuration reconstructs the first optimized 60-pair landscape panel and the 12 previously selected midpoint-start modal recovery paths. Other historical variants remain in the [pilot record](../../replay/molecular_pilot.json). The configuration files describe this feasibility experiment.
 

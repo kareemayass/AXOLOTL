@@ -94,7 +94,9 @@ class PathMeasures:
     molecular_steps: Tensor
 
 
-def path_measures(q: Tensor, encoder, geometry: Geometry, scale: Tensor) -> PathMeasures:
+def historical_chord_measures(
+    q: Tensor, encoder, geometry: Geometry, scale: Tensor
+) -> PathMeasures:
     """Evaluate midpoint metric energies on uniform parameter nodes."""
     _coordinates(q)
     _scale(q, scale)
@@ -167,12 +169,32 @@ def sample_progress(q: Tensor, encoder, *, steps: Tensor, levels: Tensor) -> Pro
     return ProgressSamples(times, sampled, encode_states(sampled, encoder))
 
 
-def geometric_progress(
+def historical_chord_progress(
     q: Tensor, encoder, geometry: Geometry, scale: Tensor, *, grid_nodes: int, levels: Tensor
 ) -> ProgressSamples:
     """Encode a uniform molecular time grid, integrate midpoint arc and sample requested levels."""
     if type(grid_nodes) is not int or grid_nodes < 2:
         raise ValueError("geometric evaluation requires at least two nodes")
     times = torch.linspace(0, 1, grid_nodes, dtype=q.dtype, device=q.device).expand(len(q), -1)
-    measures = path_measures(sample_path(q, times), encoder, geometry, scale)
+    measures = historical_chord_measures(sample_path(q, times), encoder, geometry, scale)
     return sample_progress(q, encoder, steps=measures.geometric_steps, levels=levels)
+
+
+def path_measures(*args, **kwargs):
+    """Compatibility entry point for the archived chord approximation."""
+    from warnings import warn
+
+    warn(
+        "path_measures uses historical latent chords; use integrate_energy for continuous energy",
+        FutureWarning,
+        stacklevel=2,
+    )
+    return historical_chord_measures(*args, **kwargs)
+
+
+def geometric_progress(*args, **kwargs):
+    """Compatibility entry point for archived chord-based arc inversion."""
+    from warnings import warn
+
+    warn("geometric_progress uses historical latent chord lengths", FutureWarning, stacklevel=2)
+    return historical_chord_progress(*args, **kwargs)
