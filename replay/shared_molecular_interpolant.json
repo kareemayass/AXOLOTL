@@ -1,0 +1,54 @@
+{
+  "seed": 521209,
+  "train_per_grade": 768,
+  "test_per_grade": 128,
+  "batch": 12,
+  "lr": 0.001,
+  "hidden": [
+    128,
+    128
+  ],
+  "epsilon": 0.001,
+  "weight": 1.0,
+  "updates": 192,
+  "threads": 1,
+  "activation": "selu",
+  "device": "cpu",
+  "dtype": "float64",
+  "bundle": "ipf-shared-molecular-interpolant-20261209-01",
+  "recipe": "replay.sh",
+  "heldout_unit": "unique endpoint pair; retain draw multiplicity",
+  "objective": "mean per-pair normalized latent and standardized molecular squared speed",
+  "quadrature": {
+    "straight": {
+      "order": 8,
+      "initial_panels": 2,
+      "max_panels": 256,
+      "relative_change": 1e-06
+    },
+    "independent": {
+      "order": 6,
+      "initial_panels": 4,
+      "max_panels": 256,
+      "relative_change": 0.0001
+    }
+  },
+  "inputs": {
+    "ipf-shared-molecular-interpolant-20261209-01": {
+      "inventory": "SHA256SUMS",
+      "sha256": "35be6010732442e9a1ba255385a10be415111937333fcf8681f88194fe07739b"
+    },
+    "ipf-weighted-straight-landscape-20261209-01": {
+      "inventory": "SHA256SUMS",
+      "sha256": "8d0b0730d4156235712dc60f1098ed7f7d5505bd13dbbe3dbd8d334042d69177"
+    },
+    "ipf-fixed-knot-energy-integration-20261209-01": {
+      "inventory": "SHA256SUMS",
+      "sha256": "e83f5ccc9b3ec72f41bd4ccc6a7694c1b2a5aa14dc35be32d18b7bc05ebf792a"
+    },
+    "ipf-molecular-optimization-scalability-20261209-01": {
+      "inventory": "SHA256SUMS",
+      "sha256": "abc5edd893132cdf0e678ff4aab04e8c1c7b5e85143f3a2df81cd8d746af63ca"
+    }
+  }
+}
