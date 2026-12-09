@@ -129,3 +129,23 @@ mechanism or establish biological fidelity. See the
 
 The pipeline describes the research direction. Implementation of the
 downstream stages and approval of their methods are separate tasks.
+
+
+## Encoder-consistent molecular conditional feasibility
+
+The original per-pair molecular optimizer and its chord-based geometric progress
+remain historical replay methods. Independent evaluation on the same saved paths
+identified severe energy underestimation on an extreme healthy–mild edge.
+Current evaluation uses a molecular velocity, an encoder JVP and the metric at
+the encoded molecular configuration.
+
+The accepted shared-interpolant demonstration used donor-balanced adjacent-grade
+couplings over 38,185 encoder-consistent alveolar fibroblasts. Cell weighting
+remains a supported comparison. Held-out mean pair-normalized RBF energies
+(healthy–mild, mild–intermediate, intermediate–advanced) were 0.884, 0.922,
+0.910 for Riemannian training and 0.889, 0.907, 0.876 for Euclidean training,
+versus 1 for straight interpolation. Both learned models generated transient
+molecular excursions. The geometric advantage over the Euclidean control was
+mixed. Held-out edge identities may share donors. These feasibility results
+do not validate biological dynamics. Molecular marginal flow matching is a
+subsequent stage.

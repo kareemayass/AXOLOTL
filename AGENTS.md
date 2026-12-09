@@ -11,6 +11,10 @@ explicitly approved scientific or engineering decisions.
   tolerances. [Module specifications](docs/specifications/) define computational
   behavior. The [research design](docs/specifications/research_design.md) records
   experimental decisions.
+- Distinguish the approved mathematical object, its representation and its
+  numerical approximation. Obtain approval for choices that materially change
+  scientific behavior, feasible transformations, objective fidelity or scaling.
+  Implementation convenience does not authorize a methodological change.
 - Escalate gaps or conflicts that affect scientific meaning before dependent
   work. Present the evidence and a reviewable proposal. Proceed with ordinary
   engineering choices and independent work that preserves approved semantics.
@@ -48,6 +52,12 @@ explicitly approved scientific or engineering decisions.
   and formula. Distinguish trainer, posterior-mean, mean-plus-standard-deviation
   and sampled representations, and distinguish stored manuscript coordinates
   from recomputed coordinates.
+- Verify that objectives evaluate the stated quantities. Under nonlinear maps,
+  distinguish actual transformed states and instantaneous velocities from chords
+  and finite differences. Independently evaluate the intended objective on
+  representative optimized solutions, including relevant extreme cases. Check
+  convergence and whether optimization exploits approximation error before
+  reporting improvement or scaling up.
 - Do not change test expectations or numerical acceptance thresholds merely to make an implementation pass.
 
 ## Architecture and engineering
@@ -128,6 +138,12 @@ explicitly approved scientific or engineering decisions.
   compatibility. Fast unit tests may fit small labeled synthetic CPU fixtures.
   They must run without research assets, internet or GPUs. Scientific validation
   and asset-backed integration are opt-in and require separate authorization.
+- Label exploratory methods, numerical references, validated reusable components
+  and superseded methods. Historical replay establishes reproducibility.
+  Promotion to primary methodology or defaults requires separate approval.
+- Respect experimental stopping criteria. Unexpected findings do not authorize
+  further runs, searches, refactoring or redesign. Report substantive blockers
+  with evidence and a concrete proposal; keep verification and reporting focused.
 - Retain environment import, dependency consistency and source identity checks.
   Report their results separately from checkpoint compatibility and scientific
   validation. Test numerical behavior against approved references and tolerances.

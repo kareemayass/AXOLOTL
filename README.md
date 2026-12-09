@@ -41,10 +41,15 @@ model-independent decoder. Planned research stages include UNAGI integration,
 gene modulation, inverse intervention optimization, and compound nomination
 and evaluation.
 
-The [molecular landscape and recovery workflows](docs/reproducibility/molecular_workflows.md)
+The [shared molecular interpolant](docs/specifications/molecular_interpolant.md) generates
+nonnegative molecular configurations and instantaneous velocities for weighted endpoint
+pairs. Continuous energy uses the frozen encoder JVP at each generated configuration.
+Molecular marginal flow matching remains planned.
+
+The historical [molecular landscape and recovery workflows](docs/reproducibility/molecular_workflows.md)
 generate encoder-consistent paths, evaluate direct aggregate perturbations against
 position-specific healthy references, and characterize paired recovery paths.
-Their historical IPF settings describe bounded feasibility experiments.
+Their IPF replay uses the superseded latent-chord energy approximation.
 
 ## Install and test
 
