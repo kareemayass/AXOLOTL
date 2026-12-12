@@ -126,6 +126,96 @@ class SolverTests(unittest.TestCase):
     def setUp(self):
         self.exact = ExactOT(max_iterations=100, marginal_tolerance=1e-12, num_threads=1)
 
+    def test_weighted_rectangular(self):
+        x = torch.tensor([[0.0], [2.0]], dtype=torch.float64)
+        y = x.new_tensor([[0.0], [1.0], [2.0]])
+        a = x.new_tensor([0.4, 0.6])
+        b = x.new_tensor([0.2, 0.3, 0.5])
+        plan = global_coupling(x, y, solver=self.exact, source_weights=a, target_weights=b)
+        dense = x.new_zeros((2, 3))
+        dense[plan.rows, plan.columns] = plan.probabilities
+        torch.testing.assert_close(
+            dense, x.new_tensor([[0.2, 0.2, 0], [0, 0.1, 0.5]]), atol=1e-12, rtol=0
+        )
+        for dtype, tol in ((torch.float32, 2e-7), (torch.float64, 1e-12)):
+            # Constant cost gives the independent product law under entropy regularization.
+            cost = dense.to(dtype).zero_()
+            result = SinkhornOT(0.5, 100, tol, tol).solve(
+                cost, source_weights=a.to(dtype), target_weights=b.to(dtype)
+            )
+            torch.testing.assert_close(
+                result.probabilities, torch.outer(a, b).to(dtype), atol=tol, rtol=0
+            )
+
+    def test_zero_and_default_marginals(self):
+        cost = torch.tensor([[0.0, 1.0, 2.0], [2.0, 1.0, 0.0]], dtype=torch.float64)
+        for solver in (self.exact, SinkhornOT(1.0, 500, 1e-13, 1e-12)):
+
+            def dense(solver=solver, **kwargs):
+                p = solver.solve(cost, **kwargs)
+                if isinstance(p, DenseCoupling):
+                    return p.probabilities
+                matrix = torch.zeros_like(cost)
+                matrix[p.rows, p.columns] = p.probabilities
+                return matrix
+
+            a = cost.new_tensor([0, 1])
+            b = cost.new_tensor([0.25, 0, 0.75])
+            torch.testing.assert_close(
+                dense(source_weights=a, target_weights=b), torch.outer(a, b), atol=1e-12, rtol=0
+            )
+            torch.testing.assert_close(
+                dense(target_weights=b).sum(1), cost.new_full((2,), 0.5), atol=1e-12, rtol=0
+            )
+            self.assertTrue(
+                torch.equal(
+                    dense(),
+                    dense(
+                        source_weights=cost.new_full((2,), 0.5),
+                        target_weights=cost.new_full((3,), 1 / 3),
+                    ),
+                )
+            )
+
+    def test_invalid_marginals(self):
+        cost = torch.ones((2, 3), dtype=torch.float64)
+        for solver in (self.exact, SinkhornOT(1.0, 100, 1e-12, 1e-12)):
+            for w in (
+                [1.0],
+                [[0.5, 0.5]],
+                [-0.1, 1.1],
+                [0, 0],
+                [0.5, 0.6],
+                [float("nan"), 0],
+                [0, float("inf")],
+            ):
+                with self.assertRaises(ValueError):
+                    solver.solve(cost, source_weights=cost.new_tensor(w))
+            with self.assertRaises(ValueError):
+                solver.solve(cost, target_weights=cost.new_tensor([0.5, 0.5]))
+            with self.assertRaises(TypeError):
+                solver.solve(cost, source_weights=torch.tensor([0.5, 0.5], dtype=torch.float32))
+
+    def test_rejects_uniform_backend_plan_for_weighted_problem(self):
+        import ot
+
+        cost = torch.zeros((2, 2), dtype=torch.float64)
+        a = cost.new_tensor([0.25, 0.75])
+        wrong = cost.new_full((2, 2), 0.25).numpy()
+        log = {"warning": None, "cost": 0.0, "result_code": 1}
+        with (
+            patch.object(ot, "emd", return_value=(wrong, log)),
+            self.assertRaisesRegex(OTConvergenceError, "marginal"),
+        ):
+            self.exact.solve(cost, source_weights=a)
+        with (
+            patch.object(
+                ot.bregman, "sinkhorn_log", return_value=(wrong, {"err": [0.0], "niter": 1})
+            ),
+            self.assertRaisesRegex(OTConvergenceError, "marginal"),
+        ):
+            SinkhornOT(1.0, 100, 1e-12, 1e-12).solve(cost, target_weights=a)
+
     def test_unequal_exact_solution(self):
         # Ordered points yield the unique monotone transport plan.
         source = torch.tensor([[0.0], [2.0]], dtype=torch.float64)

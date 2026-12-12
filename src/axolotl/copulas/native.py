@@ -30,7 +30,16 @@ def build(library: Path, *, fitting: bool = False) -> dict:
         "-o",
         str(library),
     ]
-    subprocess.run(command, check=True)
+    try:
+        subprocess.run(command, check=True)
+    except OSError as exc:
+        raise RuntimeError(
+            f"Cannot run {compiler!r}. Install a C++17 compiler or set CXX to its executable."
+        ) from exc
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError(
+            f"Native build failed with {compiler!r}. Check the compiler diagnostics, C++17 support and output directory."
+        ) from exc
     return dict(
         command=command,
         sources={p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sources},

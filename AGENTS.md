@@ -116,8 +116,7 @@ explicitly approved scientific or engineering decisions.
 
 - Use the [reviewed CPU environment](environment/README.md) first. Preserve the
   approved Python 3.10 lock and hash verification. Review compatibility explicitly
-  before changing dependencies or the
-  [provisional UNAGI pin](environment/unagi-provenance.json). Record the upstream
+  before changing dependencies or any external UNAGI pin. Record the upstream
   commit as well as any package version. Keep CUDA and iDREM configurations separate
   until needed and validated.
 - Keep UNAGI external and unmodified. Investigate supported interfaces,

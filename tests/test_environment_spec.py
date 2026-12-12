@@ -1,16 +1,12 @@
 """Technical tests; synthetic byte fixtures are not scientific evidence."""
 
-import hashlib
 import importlib.util
-import io
-import json
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
 from zipfile import ZipFile
@@ -26,56 +22,57 @@ def load_script(name):
     return module
 
 
-fetch = load_script("fetch_unagi_source")
-with patch.dict(sys.modules, {"fetch_unagi_source": fetch}):
-    check = load_script("check_environment")
-
-
-def blob_entry(name="UNAGI/fixture.py", content=SYNTHETIC_BYTES):
-    digest = hashlib.sha1(f"blob {len(content)}\0".encode() + content).hexdigest()
-    return digest, len(content), name
-
-
-@contextmanager
-def temporary_specification():
-    with tempfile.TemporaryDirectory() as directory:
-        root = Path(directory)
-        shutil.copytree(REPO / "environment", root / "environment")
-        yield root
+check = load_script("check_environment")
 
 
 class SpecificationTests(unittest.TestCase):
-    def test_real_lock_manifest_and_import_inventory(self):
-        provenance = fetch.verify_specifications(REPO)
-        entries = fetch.read_manifest(REPO / "environment/unagi-source-files.tsv")
-        self.assertEqual(len(entries), 55)
-        names = check.import_names(entries)
-        self.assertEqual(len(names), provenance["expected_imports"])
-        self.assertEqual(len(set(names)), 48)
-        self.assertIn("UNAGI.utils.evaluate", names)
-        self.assertFalse(any("/example/" in name for _, _, name in entries))
-        self.assertTrue(check.locked_versions(REPO / "environment/cpu-linux-x86_64.lock"))
-
-    def test_lock_and_source_selector_tampering_fail(self):
-        for name in ["cpu-linux-x86_64.lock", "unagi-source-files.tsv"]:
-            with self.subTest(name=name), temporary_specification() as repo:
+    def test_cpu_locks_and_integrity(self):
+        check.verify_specifications(REPO)
+        linux, mac = [
+            check.locked_versions(REPO / "environment" / name) for name in check.PROFILES.values()
+        ]
+        self.assertEqual(linux.pop("torch"), mac.pop("torch") + "+cpu")
+        self.assertEqual(linux, mac)
+        with tempfile.TemporaryDirectory() as folder:
+            repo = Path(folder)
+            shutil.copytree(REPO / "environment", repo / "environment")
+            for name in (*check.HASHES, "python-version"):
                 path = repo / "environment" / name
-                path.write_bytes(path.read_bytes() + b"\n")
-                with self.assertRaisesRegex(ValueError, "SHA256 mismatch"):
-                    fetch.verify_specifications(repo)
+                original = path.read_bytes()
+                path.write_bytes(original + b"tampered")
+                with self.assertRaises(ValueError):
+                    check.verify_specifications(repo)
+                path.write_bytes(original)
 
-    def test_python_and_source_provenance_drift_fail(self):
-        with temporary_specification() as repo:
-            (repo / "environment/python-version").write_text("3.11.0\n")
-            with self.assertRaisesRegex(ValueError, "Interpreter pin"):
-                fetch.verify_specifications(repo)
-        with temporary_specification() as repo:
-            path = repo / "environment/unagi-provenance.json"
-            data = json.loads(path.read_text())
-            data["commit"] = "0" * 40
-            path.write_text(json.dumps(data))
-            with self.assertRaisesRegex(ValueError, "Provenance mismatch: commit"):
-                fetch.verify_specifications(repo)
+    def test_installed_runtime_requirements(self):
+        from importlib.metadata import requires
+
+        from packaging.requirements import Requirement
+
+        expected = check.locked_versions(REPO / "environment" / "cpu-macos-arm64.lock")
+        declared = [Requirement(r) for r in requires("axolotl-research")]
+        self.assertEqual(
+            {check.canonical_name(r.name): str(r.specifier) for r in declared},
+            {
+                name: "==" + expected[name]
+                for name in ("numpy", "scipy", "torch", "pot", "scikit-learn", "threadpoolctl")
+            },
+        )
+
+    def test_missing_compiler_and_existing_library(self):
+        from axolotl.copulas.native import build
+
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch.dict(os.environ, {"CXX": str(Path(folder) / "missing")}),
+        ):
+            lib = Path(folder) / "kernel.so"
+            with self.assertRaisesRegex(RuntimeError, "CXX"):
+                build(lib)
+            lib.write_bytes(SYNTHETIC_BYTES)
+            with self.assertRaises(FileExistsError):
+                build(lib)
+            self.assertEqual(lib.read_bytes(), SYNTHETIC_BYTES)
 
     def test_lock_parser_rejects_unpinned_or_duplicate_packages(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -94,112 +91,22 @@ class SpecificationTests(unittest.TestCase):
         check.verify_versions(expected, {"fixture": "1.0", "axolotl-research": "0.0.0.dev0"})
 
 
-class SourceSafetyTests(unittest.TestCase):
-    def test_empty_upstream_initializers_are_valid(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "synthetic.tsv"
-            digest, size, name = blob_entry("UNAGI/__init__.py", b"")
-            path.write_text(f"{digest}\t{size}\t{name}\n")
-            self.assertEqual(fetch.read_manifest(path), [(digest, size, name)])
-
-    def test_manifest_rejects_traversal_absolute_duplicate_and_invalid_rows(self):
-        digest, size, _ = blob_entry()
-        cases = [
-            f"{digest}\t{size}\t../escape.py\n",
-            f"{digest}\t{size}\t/absolute.py\n",
-            f"{digest}\t{size}\tUNAGI/./fixture.py\n",
-            f"{digest}\t{size}\tUNAGI\\fixture.py\n",
-            f"{digest}\t{size}\tUNAGI//fixture.py\n",
-            f"{digest}\t-1\tUNAGI/fixture.py\n",
-            f"{digest}\t{fetch.MAX_SOURCE_BYTES + 1}\tUNAGI/fixture.py\n",
-            f"bad\t{size}\tUNAGI/fixture.py\n",
-            "malformed\n",
-            "",
-            f"{digest}\t{size}\tUNAGI/fixture.py\n" * 2,
-        ]
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "synthetic.tsv"
-            for content in cases:
-                with self.subTest(content=content):
-                    path.write_text(content)
-                    with self.assertRaises(ValueError):
-                        fetch.read_manifest(path)
-
-    def test_verified_fetch_is_repeatable_without_network(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory) / "source"
-            entry = blob_entry()
-            with patch.object(fetch, "urlopen", return_value=io.BytesIO(SYNTHETIC_BYTES)) as remote:
-                fetch.fetch_source(root, [entry])
-                remote.assert_called_once()
-            with patch.object(fetch, "urlopen", side_effect=AssertionError("No network expected")):
-                fetch.fetch_source(root, [entry])
-                fetch.verify_source(root, [entry])
-            self.assertEqual((root / entry[2]).read_bytes(), SYNTHETIC_BYTES)
-
-    def test_bad_download_is_not_persisted(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory) / "source"
-            for content in [b"truncated", SYNTHETIC_BYTES + b"oversized"]:
-                with self.subTest(content=content):
-                    with patch.object(fetch, "urlopen", return_value=io.BytesIO(content)):
-                        with self.assertRaisesRegex(ValueError, "Git blob verification"):
-                            fetch.fetch_source(root, [blob_entry()])
-                    self.assertFalse((root / "UNAGI/fixture.py").exists())
-
-    def test_modified_existing_source_is_preserved_and_rejected(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            target = root / "UNAGI/fixture.py"
-            target.parent.mkdir()
-            target.write_bytes(b"modified synthetic fixture")
-            with patch.object(fetch, "urlopen", side_effect=AssertionError("No network expected")):
-                with self.assertRaisesRegex(ValueError, "Git blob verification"):
-                    fetch.fetch_source(root, [blob_entry()])
-            self.assertEqual(target.read_bytes(), b"modified synthetic fixture")
-
-    def test_symlink_parent_cannot_escape_source_tree(self):
-        with tempfile.TemporaryDirectory() as directory:
-            base = Path(directory)
-            source = base / "source"
-            source.mkdir()
-            other = base / "unrelated"
-            other.mkdir()
-            (source / "UNAGI").symlink_to(other, target_is_directory=True)
-            with self.assertRaisesRegex(ValueError, "escapes"):
-                fetch.checked_target(source, "UNAGI/fixture.py")
-            alias = base / "alias"
-            alias.symlink_to(source, target_is_directory=True)
-            with self.assertRaisesRegex(ValueError, "symlink"):
-                fetch.checked_target(alias, "fixture.py")
-            self.assertEqual(list(other.iterdir()), [])
-
-
 class PathAndCommandTests(unittest.TestCase):
     def test_repository_root_does_not_depend_on_working_directory(self):
-        self.assertEqual(fetch.repository_root(), REPO)
-        with tempfile.TemporaryDirectory() as directory:
-            result = subprocess.run(
-                [sys.executable, str(REPO / "scripts/check_environment.py"), "--spec-only"],
-                cwd=directory,
-                capture_output=True,
-                text=True,
-            )
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(json.loads(result.stdout)["specifications"], "verified")
+        self.assertEqual(check.repository_root(), REPO)
 
     def test_root_resolution_rejects_checkout_ancestors_and_symlinks(self):
         for value in ["", str(REPO), str(REPO / "environment"), str(REPO.parent)]:
             with self.subTest(value=value), self.assertRaises(ValueError):
-                fetch.resolve_environment_root(value, REPO)
+                check.resolve_environment_root(value, REPO)
         with tempfile.TemporaryDirectory() as directory:
             alias = Path(directory) / "alias"
             alias.symlink_to(REPO, target_is_directory=True)
             with self.assertRaisesRegex(ValueError, "disjoint"):
-                fetch.resolve_environment_root(str(alias), REPO)
+                check.resolve_environment_root(str(alias), REPO)
             external = Path(directory) / "root with spaces"
             self.assertEqual(
-                fetch.resolve_environment_root(str(external), REPO), external.resolve()
+                check.resolve_environment_root(str(external), REPO), external.resolve()
             )
 
     def test_nonempty_unowned_root_is_never_adopted(self):
@@ -207,30 +114,30 @@ class PathAndCommandTests(unittest.TestCase):
             root = Path(directory)
             (root / "user-file").write_bytes(SYNTHETIC_BYTES)
             with self.assertRaisesRegex(ValueError, "non-empty"):
-                fetch.prepare_environment_root(root)
+                check.prepare_environment_root(root)
             self.assertEqual((root / "user-file").read_bytes(), SYNTHETIC_BYTES)
-            self.assertFalse((root / fetch.ROOT_MARKER).exists())
+            self.assertFalse((root / check.ROOT_MARKER).exists())
 
     def test_owned_root_repeat_and_corruption_checks(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory) / "external"
-            fetch.prepare_environment_root(root)
-            fetch.prepare_environment_root(root)
-            fetch.verify_root_marker(root)
-            (root / fetch.ROOT_MARKER).write_text("{}")
+            check.prepare_environment_root(root)
+            check.prepare_environment_root(root)
+            check.verify_root_marker(root)
+            (root / check.ROOT_MARKER).write_text("{}")
             with self.assertRaisesRegex(ValueError, "marker mismatch"):
-                fetch.verify_root_marker(root)
+                check.verify_root_marker(root)
 
     def test_managed_directory_symlink_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory)
             root = base / "environment"
-            fetch.prepare_environment_root(root)
+            check.prepare_environment_root(root)
             other = base / "other"
             other.mkdir()
             (root / "venv").symlink_to(other, target_is_directory=True)
             with self.assertRaisesRegex(ValueError, "symlink"):
-                fetch.verify_root_marker(root)
+                check.verify_root_marker(root)
 
     def test_setup_missing_root_and_unknown_option_fail_before_installation(self):
         import os
@@ -324,6 +231,8 @@ class InstalledPackageTests(unittest.TestCase):
             with ZipFile(wheel) as archive:
                 files = archive.namelist()
                 self.assertIn("axolotl/geometry/base.py", files)
+                for kernel in ("cdf.cpp", "smooth.cpp", "center_vjp.cpp"):
+                    self.assertIn(f"axolotl/copulas/{kernel}", files)
                 self.assertNotIn("axolotl/stale.py", files)
             self.assertTrue(stale.exists())
 
@@ -337,7 +246,7 @@ import sys
 
 class BlockScientificImports(importlib.abc.MetaPathFinder):
     def find_spec(self, fullname, path=None, target=None):
-        if fullname.split('.')[0] in {'UNAGI', 'torch', 'scanpy', 'anndata', 'numpy', 'jax'}:
+        if fullname.split('.')[0] in {'torch', 'numpy', 'scipy', 'ot', 'sklearn'}:
             raise AssertionError('Heavy import attempted: ' + fullname)
 
 sys.meta_path.insert(0, BlockScientificImports())

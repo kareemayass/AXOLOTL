@@ -14,6 +14,11 @@ jobs:
     name: Linux x86_64 CPU
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    env:
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      VECLIB_MAXIMUM_THREADS: "1"
     defaults:
       run:
         shell: bash
@@ -34,21 +39,21 @@ jobs:
       - name: Install and verify the Linux CPU environment
         run: |
           env_root="$RUNNER_TEMP/axolotl-cpu"
+          uv python install "$(cat environment/python-version)"
           bash scripts/setup_cpu.sh --env-root "$env_root"
           printf 'AXOLOTL_ENV_ROOT=%s\n' "$env_root" >> "$GITHUB_ENV"
 
       - name: Run the full unittest suite
-        env:
-          OMP_NUM_THREADS: "1"
-          OPENBLAS_NUM_THREADS: "1"
-          MKL_NUM_THREADS: "1"
-          VECLIB_MAXIMUM_THREADS: "1"
-        run: '"$AXOLOTL_ENV_ROOT/venv/bin/python" -B -m unittest discover -s tests -v'
+        run: '"$AXOLOTL_ENV_ROOT/venv/bin/python" -I -B -m unittest discover -s tests -v'
+
+      - name: Exercise installed examples outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          for example in population_generation copula_fitting continuum_characterization; do
+            "$AXOLOTL_ENV_ROOT/venv/bin/python" -I -B "$GITHUB_WORKSPACE/examples/$example.py"
+          done
 
       - name: Run pinned Ruff lint and format checks
         run: |
-          ruff_env="$AXOLOTL_ENV_ROOT/ruff"
-          uv venv --python "$AXOLOTL_ENV_ROOT/venv/bin/python" "$ruff_env"
-          uv pip install --python "$ruff_env/bin/python" --no-deps -r environment/dev-tools.txt
-          "$ruff_env/bin/ruff" check .
-          "$ruff_env/bin/ruff" format --check .
+          "$AXOLOTL_ENV_ROOT/ruff/bin/ruff" check .
+          "$AXOLOTL_ENV_ROOT/ruff/bin/ruff" format --check .

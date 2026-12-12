@@ -24,30 +24,40 @@ if [[ "$uv_version" != 'uv 0.13.6' && "$uv_version" != 'uv 0.13.6 '* ]]; then
     echo 'This recipe requires the reviewed uv 0.13.6; do not auto-upgrade the environment.' >&2
     exit 1
 fi
-env_root="$(python3 "$script_dir/fetch_unagi_source.py" --env-root "$env_root" --prepare-root)"
-export UV_CACHE_DIR="$env_root/uv-cache"
-export UV_PYTHON_INSTALL_DIR="$env_root/python"
-export UV_PYTHON_BIN_DIR="$env_root/bin"
-mkdir -p "$UV_PYTHON_BIN_DIR"
-python_pin="$(cat "$repo_root/environment/python-version")"
-uv python install "$python_pin"
-env_python="$env_root/venv/bin/python"
-if [[ ! -f "$env_root/venv/pyvenv.cfg" ]]; then
-    if [[ -e "$env_root/venv" ]]; then
-        echo 'Refusing to replace a pre-existing non-venv directory.' >&2
-        exit 1
+export OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}" OPENBLAS_NUM_THREADS="${OPENBLAS_NUM_THREADS:-1}"
+export MKL_NUM_THREADS="${MKL_NUM_THREADS:-1}" VECLIB_MAXIMUM_THREADS="${VECLIB_MAXIMUM_THREADS:-1}"
+unset PYTHONPATH PYTHONHOME VIRTUAL_ENV
+export PYTHONNOUSERSITE=1
+pin="$(cat "$repo_root/environment/python-version")"
+[[ "$pin" == 3.10.22 ]] || { echo 'Unexpected Python pin' >&2; exit 1; }
+managed="$(uv python find --no-config --no-project --system --managed-python "$pin")"
+checker="$script_dir/check_environment.py"
+env_root="$("$managed" -I -B "$checker" --prepare-root --env-root "$env_root")"
+case "$(uname -s)" in
+    Linux) lock=cpu-linux-x86_64.lock ;;
+    Darwin) lock=cpu-macos-arm64.lock ;;
+    *) exit 1 ;;
+esac
+
+for dir in "$env_root/venv" "$env_root/ruff"; do
+    if [[ ! -e "$dir" ]]; then
+        uv venv --no-config --python "$managed" "$dir"
     fi
-    uv venv --python "$python_pin" "$env_root/venv"
+    "$dir/bin/python" -I -B -c 'import pathlib, platform, sys
+if sys.prefix == sys.base_prefix or pathlib.Path(sys.prefix).resolve() != pathlib.Path(sys.argv[1]) or platform.python_version() != sys.argv[2]:
+    sys.exit("Unexpected virtual environment prefix or interpreter")' "$dir" "$pin"
+done
+
+python="$env_root/venv/bin/python"
+sync=(uv pip sync --no-config --require-hashes --only-binary :all: --default-index https://pypi.org/simple)
+if [[ "$lock" == cpu-linux-x86_64.lock ]]; then
+    sync+=(--find-links https://download.pytorch.org/whl/cpu/torch/)
 fi
-"$env_python" -c 'import platform; assert platform.python_version() == "3.10.22", "Existing venv has the wrong interpreter"'
-"$env_python" "$script_dir/fetch_unagi_source.py" --env-root "$env_root"
-uv pip sync --python "$env_python" --require-hashes \
-    --index https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match \
-    "$repo_root/environment/cpu-linux-x86_64.lock"
-# Sync deliberately removes packages outside the lock; reinstall both local distributions.
-wheel_dir="$(mktemp -d "$env_root/axolotl-wheel.XXXXXX")"
+"${sync[@]}" --python "$python" "$repo_root/environment/$lock"
+wheel_dir="$(mktemp -d "$env_root/wheel.XXXXXX")"
 trap 'rm -rf -- "$wheel_dir"' EXIT
-bash "$script_dir/build_package.sh" "$repo_root" "$env_python" "$wheel_dir"
-uv pip install --python "$env_python" --no-deps --no-build-isolation \
-    "$env_root/source-verified" "$wheel_dir"/axolotl_research-*.whl
-"$env_python" "$script_dir/check_environment.py" --env-root "$env_root"
+bash "$script_dir/build_package.sh" "$repo_root" "$python" "$wheel_dir"
+uv pip install --no-config --offline --python "$python" --no-deps --reinstall "$wheel_dir"/*.whl
+"${sync[@]}" --python "$env_root/ruff/bin/python" "$repo_root/environment/dev-tools.txt"
+"$env_root/ruff/bin/ruff" --version
+"$python" -I -B "$checker" --env-root "$env_root"

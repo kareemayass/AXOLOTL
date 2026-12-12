@@ -24,28 +24,18 @@ expression paths, encoder-induced geometry and copula constructions.
 
 ## Install and test
 
-Use managed **CPython 3.10.22** and **uv 0.13.6**. Choose the setup for your
-platform and a dedicated external environment directory.
-
-For **macOS ARM64 CPU**, use the installed uv-managed interpreter:
+For Linux x86_64 or macOS ARM64, use uv 0.13.6 and a C++17 compiler.
+From the checkout, choose a dedicated external environment directory.
 
 ```bash
-repo="/path/to/AXOLOTL"
-env_root="$HOME/.local/share/axolotl/macos-arm64-core"
-PATH="$HOME/.local/bin:$PATH" bash "$repo/scripts/setup_macos_cpu.sh" "$env_root"
+export PATH="$HOME/.local/bin:$PATH"
+repo="$PWD"
+env_root="$HOME/.local/share/axolotl/framework-cpu"
+uv python install "$(cat environment/python-version)"
+bash scripts/setup_cpu.sh --env-root "$env_root"
 ```
 
-For **Linux x86_64 CPU**, the setup also requires a bootstrap `python3` with
-Python 3.10 or newer:
-
-```bash
-repo="/path/to/AXOLOTL"
-env_root="/path/to/external/axolotl-cpu"
-bash "$repo/scripts/setup_cpu.sh" --env-root "$env_root"
-```
-
-Both setups use hash-locked dependencies and install AXOLOTL as a wheel.
-The Linux setup also installs and verifies pinned external UNAGI source.
+Setup installs a fresh wheel with hash-locked CPU dependencies.
 See the [environment guide](environment/README.md) for verification and
 the [test guide](tests/README.md) for test commands and validation boundaries.
 
@@ -53,8 +43,9 @@ the [test guide](tests/README.md) for test commands and validation boundaries.
 
 The [CI workflow](.github/workflows/ci.yml) runs on pushes to `main` and pull
 requests targeting `main`. It verifies the locked Linux x86_64 CPU environment,
-builds AXOLOTL from the checkout, and runs the complete unittest suite and pinned
-Ruff lint and format checks. View logs and results in the repository’s **Actions**
+builds and verifies the wheel and native kernels, runs unittest discovery,
+executes the examples outside the checkout and checks lint and formatting.
+View logs and results in the repository’s **Actions**
 tab or in the pull request’s **Checks** tab.
 
 ## Development and reference
@@ -74,16 +65,13 @@ records experimental decisions.
 
 Current evidence covers software checks on synthetic CPU fixtures. Research-scale
 execution, biological validity, therapeutic utility and the initial idiopathic
-pulmonary fibrosis (IPF) comparison remain unvalidated. The CPU setups cover
-the AXOLOTL core on macOS ARM64 and AXOLOTL with UNAGI on Linux x86_64.
-Native macOS UNAGI integration, MPS, CUDA and HPC execution remain unverified.
-Setup and import checks establish software integrity. Manuscript assets and
+pulmonary fibrosis (IPF) comparison remain unvalidated. MPS, CUDA and HPC
+execution remain unverified. Setup and import checks establish software integrity. Manuscript assets and
 checkpoint compatibility require separately authorized work.
 
 ## Upstream attribution
 
-[UNAGI](https://github.com/mcgilldinglab/UNAGI) remains external and its
-[development pin](environment/unagi-provenance.json) is provisional.
+[UNAGI](https://github.com/mcgilldinglab/UNAGI) remains external.
 Upstream source licensing and rights to datasets and checkpoints are separate.
 AXOLOTL has no established public release or release license.
 

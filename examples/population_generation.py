@@ -4,14 +4,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
-import ot
 import torch
-from scipy.sparse import coo_matrix
 
 from axolotl.auxiliary import sample_auxiliaries
 from axolotl.copulas.native import build, native_cdf
 from axolotl.copulas.population import PopulationPair
-from axolotl.optimal_transport import squared_euclidean_cost
+from axolotl.optimal_transport import ExactOT, global_coupling
 from axolotl.optimal_transport.support import CouplingSupport
 from axolotl.paths.energy import straight_state
 from axolotl.population import ExpressionPopulation
@@ -32,11 +30,15 @@ def main() -> None:
         torch.tensor([0.2, 0.3, 0.5], dtype=torch.float64),
     )
 
-    # Use POT's balanced solver with explicit nonuniform marginals.
-    cost = squared_euclidean_cost(source.expression, target.expression)
-    plan = ot.emd(source.weights.numpy(), target.weights.numpy(), cost.numpy())
-    support = CouplingSupport.from_coupling(
-        coo_matrix(plan), source.observations, target.observations
+    plan = global_coupling(
+        source.expression,
+        target.expression,
+        solver=ExactOT(max_iterations=100, marginal_tolerance=1e-12, num_threads=1),
+        source_weights=source.weights,
+        target_weights=target.weights,
+    )
+    support = CouplingSupport(
+        source.observations, target.observations, plan.rows, plan.columns, plan.probabilities
     )
     pair = PopulationPair(source, target, support, mass_tolerance=1e-12)
     a, b = source.expression[support.source], target.expression[support.target]
