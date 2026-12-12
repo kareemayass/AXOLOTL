@@ -12,16 +12,22 @@ from .coupling import Coupling, DenseCoupling, SparseCoupling
 
 
 class OTSolver(Protocol):
-    """Solve balanced uniform transport over an independently computed cost."""
+    """Solve balanced transport over an independently computed cost."""
 
     def solve(
         self,
         cost: Tensor,
         *,
+        source_weights: Tensor | None = None,
+        target_weights: Tensor | None = None,
         source_positions: Tensor | None = None,
         target_positions: Tensor | None = None,
     ) -> Coupling:
-        """Return a validated coupling over the cost matrix axes."""
+        """Couple cost rows and columns with optional ordered probability vectors.
+
+        Each omitted marginal is uniform. Supplied vectors share the cost
+        dtype and CPU device. Positions map local indices to original rows.
+        """
         ...
 
 
@@ -36,7 +42,35 @@ def _validate_configuration(max_iterations: int, marginal_tolerance: float) -> N
         raise ValueError("marginal_tolerance must be finite and between zero and one")
 
 
-def _inputs(cost: Tensor) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def _marginal(weights: Tensor | None, size: int, cost: Tensor) -> np.ndarray:
+    """Keep ordered probabilities in the solver precision, without renormalization."""
+    if weights is None:
+        return np.full(
+            size, 1 / size, dtype=np.float64 if cost.dtype == torch.float64 else np.float32
+        )
+    if (
+        not isinstance(weights, Tensor)
+        or weights.layout != torch.strided
+        or weights.dtype != cost.dtype
+        or weights.device != cost.device
+    ):
+        raise TypeError("Marginals must be dense tensors matching cost precision and device")
+    if (
+        weights.shape != (size,)
+        or not torch.isfinite(weights).all()
+        or (weights < 0).any()
+        or abs(float(weights.detach().double().sum()) - 1)
+        > max(1e-12, torch.finfo(weights.dtype).eps)
+    ):
+        raise ValueError(
+            "Expected one finite nonnegative probability per axis entry summing to one"
+        )
+    return weights.detach().numpy().copy()
+
+
+def _inputs(
+    cost: Tensor, source_weights: Tensor | None, target_weights: Tensor | None
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     if not isinstance(cost, Tensor) or cost.layout != torch.strided:
         raise TypeError("Cost must be a dense PyTorch tensor")
     if cost.device.type != "cpu":
@@ -52,8 +86,8 @@ def _inputs(cost: Tensor) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     n, m = matrix.shape
     return (
         matrix,
-        np.full(n, 1 / n, dtype=matrix.dtype),
-        np.full(m, 1 / m, dtype=matrix.dtype),
+        _marginal(source_weights, n, cost),
+        _marginal(target_weights, m, cost),
     )
 
 
@@ -112,13 +146,15 @@ class ExactOT:
         self,
         cost: Tensor,
         *,
+        source_weights: Tensor | None = None,
+        target_weights: Tensor | None = None,
         source_positions: Tensor | None = None,
         target_positions: Tensor | None = None,
     ) -> SparseCoupling:
         """Solve a CPU float64 cost matrix and retain every positive entry."""
         if isinstance(cost, Tensor) and cost.dtype != torch.float64:
             raise TypeError("Exact OT requires an explicitly supplied float64 cost matrix")
-        matrix, a, b = _inputs(cost)
+        matrix, a, b = _inputs(cost, source_weights, target_weights)
         pot = _pot()
         plan, log = pot.emd(
             a, b, matrix, numItermax=self.max_iterations, numThreads=self.num_threads, log=True
@@ -165,22 +201,32 @@ class SinkhornOT:
         self,
         cost: Tensor,
         *,
+        source_weights: Tensor | None = None,
+        target_weights: Tensor | None = None,
         source_positions: Tensor | None = None,
         target_positions: Tensor | None = None,
     ) -> DenseCoupling:
         """Solve a CPU float32 or float64 cost matrix with explicit convergence checks."""
-        matrix, a, b = _inputs(cost)
+        matrix, a, b = _inputs(cost, source_weights, target_weights)
         pot = _pot()
+        # Zero-mass axes have identically zero transport. Avoid log(0) in POT.
+        active = np.ix_(a > 0, b > 0) if (a == 0).any() or (b == 0).any() else None
         plan, log = pot.bregman.sinkhorn_log(
-            a,
-            b,
-            matrix,
+            a if active is None else a[a > 0],
+            b if active is None else b[b > 0],
+            matrix if active is None else matrix[active],
             self.regularization,
             numItermax=self.max_iterations,
             stopThr=self.stopping_threshold,
             log=True,
             warn=True,
         )
+        if active is not None:
+            if plan.shape != tuple(index.size for index in active) or plan.dtype != matrix.dtype:
+                raise OTConvergenceError("Unexpected reduced Sinkhorn plan")
+            full = np.zeros_like(matrix)
+            full[active] = plan
+            plan = full
         residual = float(log["err"][-1])
         if not isfinite(residual) or residual >= self.stopping_threshold:
             raise OTConvergenceError(

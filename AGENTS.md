@@ -11,6 +11,10 @@ explicitly approved scientific or engineering decisions.
   tolerances. [Module specifications](docs/specifications/) define computational
   behavior. The [research design](docs/specifications/research_design.md) records
   experimental decisions.
+- Distinguish the approved mathematical object, its representation and its
+  numerical approximation. Obtain approval for choices that materially change
+  scientific behavior, feasible transformations, objective fidelity or scaling.
+  Implementation convenience does not authorize a methodological change.
 - Escalate gaps or conflicts that affect scientific meaning before dependent
   work. Present the evidence and a reviewable proposal. Proceed with ordinary
   engineering choices and independent work that preserves approved semantics.
@@ -34,7 +38,7 @@ explicitly approved scientific or engineering decisions.
   and preserve required differentiability. Changes such as clipping, imputation,
   filtering, reordering or stabilizers require approval when they alter the method.
 - Preserve ordered cell and feature identifiers, exact annotations and stages,
-  and graph alignment. Validate the AnnData fields required by the operation
+  and graph alignment. When using AnnData, validate the required fields
   (`X`, `obs`, `var`, `layers`, `obsm`, `obsp`, `uns`). Preserve the distinct
   semantics of cell adjacency, cluster progression, latent states and UMAP.
   Use original subject, sample, library and annotation values for grouping.
@@ -44,10 +48,16 @@ explicitly approved scientific or engineering decisions.
   copying full matrices. Backed or batched operations must preserve graph context
   and approved semantics. Record approved transformations in derived manifests
   with input and output hashes and ordered-identifier checks.
-- Use the approved UNAGI latent definition and record its exact upstream path
-  and formula. Distinguish trainer, posterior-mean, mean-plus-standard-deviation
+- For research using UNAGI, use the approved latent definition and record
+  its exact upstream path and formula. Distinguish trainer, posterior-mean, mean-plus-standard-deviation
   and sampled representations, and distinguish stored manuscript coordinates
   from recomputed coordinates.
+- Verify that objectives evaluate the stated quantities. Under nonlinear maps,
+  distinguish actual transformed states and instantaneous velocities from chords
+  and finite differences. Independently evaluate the intended objective on
+  representative optimized solutions, including relevant extreme cases. Check
+  convergence and whether optimization exploits approximation error before
+  reporting improvement or scaling up.
 - Do not change test expectations or numerical acceptance thresholds merely to make an implementation pass.
 
 ## Architecture and engineering
@@ -89,13 +99,14 @@ explicitly approved scientific or engineering decisions.
   configurations, exposed logs, committed manifests and review examples.
   Preserve upstream notices, attribution and citations. Dataset and weight rights
   require separate verification, and rights holders determine the release license.
-- Never deserialize unverified checkpoints in the legacy UNAGI environment.
+- Never deserialize unverified checkpoints, including in any legacy UNAGI
+  environment used for research.
   Authorized inspection requires a separately reviewed, maintained, patched
   environment with restricted tensor-only loading. Never fall back automatically
   to `weights_only=False` or `allow_pickle=True`. Prefer verified non-executable
   tensor formats for derived artifacts, with tensor identities and provenance.
 - For authorized runs, record in the external run directory the AXOLOTL commit
-  and dirty state, UNAGI commit, environment and lock hashes, input identifiers
+  and dirty state, UNAGI commit if used, environment and lock hashes, input identifiers
   and checksums, ordered cell and feature fingerprints, approved versioned
   configuration and resolved values, seeds and generator details, device,
   precision, model mode, batching, threads, determinism settings, command,
@@ -106,11 +117,11 @@ explicitly approved scientific or engineering decisions.
 
 - Use the [reviewed CPU environment](environment/README.md) first. Preserve the
   approved Python 3.10 lock and hash verification. Review compatibility explicitly
-  before changing dependencies or the
-  [provisional UNAGI pin](environment/unagi-provenance.json). Record the upstream
-  commit as well as any package version. Keep CUDA and iDREM configurations separate
-  until needed and validated.
-- Keep UNAGI external and unmodified. Investigate supported interfaces,
+  before changing dependencies. For research using UNAGI, also review any
+  change to its external pin and record the upstream commit as well as any
+  package version. Keep CUDA and iDREM configurations separate until needed
+  and validated.
+- When using UNAGI, keep it external and unmodified. Investigate supported interfaces,
   configuration and isolated environment corrections first. Report needed upstream
   changes separately with justification. Use the separately pinned Ruff version
   and review fixes for behavioral and numerical equivalence.
@@ -128,6 +139,12 @@ explicitly approved scientific or engineering decisions.
   compatibility. Fast unit tests may fit small labeled synthetic CPU fixtures.
   They must run without research assets, internet or GPUs. Scientific validation
   and asset-backed integration are opt-in and require separate authorization.
+- Label exploratory methods, numerical references, validated reusable components
+  and superseded methods. Historical replay establishes reproducibility.
+  Promotion to primary methodology or defaults requires separate approval.
+- Respect experimental stopping criteria. Unexpected findings do not authorize
+  further runs, searches, refactoring or redesign. Report substantive blockers
+  with evidence and a concrete proposal; keep verification and reporting focused.
 - Retain environment import, dependency consistency and source identity checks.
   Report their results separately from checkpoint compatibility and scientific
   validation. Test numerical behavior against approved references and tolerances.

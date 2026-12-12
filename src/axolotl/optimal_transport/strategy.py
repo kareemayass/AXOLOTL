@@ -15,10 +15,16 @@ def global_coupling(
     target: Tensor,
     *,
     solver: OTSolver,
+    source_weights: Tensor | None = None,
+    target_weights: Tensor | None = None,
     cost_function: Callable[[Tensor, Tensor], Tensor] = squared_euclidean_cost,
 ) -> Coupling:
     """Couple complete source and target populations in their original order."""
-    coupling = solver.solve(_cost_matrix(source, target, cost_function))
+    cost = _cost_matrix(source, target, cost_function)
+    if source_weights is None and target_weights is None:
+        coupling = solver.solve(cost)
+    else:
+        coupling = solver.solve(cost, source_weights=source_weights, target_weights=target_weights)
     coupling.metadata["strategy"] = "global"
     return coupling
 

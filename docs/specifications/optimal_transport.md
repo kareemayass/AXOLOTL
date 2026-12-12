@@ -5,8 +5,17 @@ the target population. The initial cost is squared Euclidean distance
 `C[i,j] = sum_k (source[i,k] - target[j,k])²` for point clouds of shape
 `(N_source, d)` and `(N_target, d)`. A solver accepts any finite nonnegative
 cost matrix independently of its construction. Both populations are nonempty
-and use uniform probability masses, respectively `1/N_source` and
-`1/N_target`. Sizes can differ.
+and may differ in size. Pass source_weights and target_weights to
+global_coupling or either solver's solve method. Omitted axes independently
+default to uniform mass. Supply dense CPU vectors in cost precision and
+original row or column order. Entries must be finite and nonnegative with
+sum one within max(1e−12, dtype epsilon). AXOLOTL does not normalize inputs.
+The caller aligns identifiers before computing costs. Validate the resulting
+support against both populations before evaluating paths.
+
+Zero-mass axes remain in the returned shape. Log-domain Sinkhorn solves
+only on positive axes and restores forced zeros before checking the full plan.
+Minibatch sampling retains its separate uniform semantics.
 
 ## Solvers and precision
 
@@ -14,7 +23,7 @@ Exact OT minimizes `sum_ij plan[i,j] * C[i,j]` over nonnegative plans with
 the specified row and column sums. It calls POT's network simplex with a
 CPU float64 cost, explicit iteration limit and thread count. POT operates in
 float64 and reconciles roundoff differences in total histogram mass
-internally. AXOLOTL validates the result against the original uniform masses.
+internally. AXOLOTL validates the result against the original input masses.
 
 Sinkhorn calls POT's log-domain Sinkhorn in CPU float32 or float64. It
 minimizes the same transport objective plus
@@ -74,7 +83,7 @@ several O(nm) working arrays. Sampling preparation takes O(k) or O(nm) time
 and space for the sparse or dense CDF respectively. Drawing p pairs uses
 O(p log k) or O(p log(nm)) search work and O(p) temporary storage.
 
-The supplied advanced-to-healthy sizes imply 101,240,468 pairs, 405 MB for
+For example, 101,240,468 pairs require approximately 405 MB for
 one float32 matrix or 810 MB for one float64 matrix (decimal units). The
 exact cost and dense result alone account for approximately 1.62 GB before
 native workspace. The dense sampling cache adds approximately 810 MB.

@@ -1,9 +1,0 @@
-# Aggregate perturbation evaluation
-
-For an ordered signed feature vector s and natural log-fold strength d, the common-contributor construction evaluates F(q × exp(ds)) − F(q). The additive molecular change uses q × expm1(ds). Every contributor receives the same feature multiplier. The historical induced-cluster procedure aggregates a stage–cluster subgraph. Focal-cell modification requires a separate measured focal expression term. Generated aggregates supply neither individual contributor profiles nor physical graph neighbourhoods.
-
-The response retains the bound source and both vectors in source order. Evaluate it against a [position-specific conditional law](conditional_transport.md). The fixed-plan gain uses that law before and after the modification. The complementary rematched gain compares two independent uniform balanced optimal squared-Euclidean costs. The input position may itself have been coupled independently or with a fixed-across-position control.
-
-Projection is the signed latent displacement along the conditional mean displacement. A zero objective yields zero projection with a false direction-defined mask. Closure is the decrease in conditional expected **Euclidean distance**, averaged over actual destinations. Fractional closure divides by the initial distance and is undefined (NaN) at zero. Coverage sums the source masses of cells exceeding the supplied closure tolerance. Costs have squared latent units. Nearest distances have latent units, and membership includes the radius boundary. Keep pre-existing, newly attained and lost membership separately.
-
-Molecular residuals subtract the additive response from the supplied objective in original aggregate units. An explicit feature scale determines the units of the before/after norms. Endpoint and next-increment objectives are separate descriptive comparisons. No combined intervention score is defined.
