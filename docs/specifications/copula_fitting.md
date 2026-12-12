@@ -5,8 +5,10 @@ Compile once with `receipt = build(lib, fitting=True)` and load
 `kernels = FittingKernels(lib)` from `axolotl.copulas.native`. Preserve the
 build receipt, ordered inputs, assignments, seed streams, panel and settings.
 All array-valued fitting inputs are read-only by contract. Use CPU float64.
-The native energy and translation kernels are the original smooth.cpp and
-axolotl_block_b_vjp.cpp, with SHA-256 respectively
+The native energy and translation kernels ship as
+[smooth.cpp](../../src/axolotl/copulas/smooth.cpp) and
+[center_vjp.cpp](../../src/axolotl/copulas/center_vjp.cpp)
+(originally axolotl_block_b_vjp.cpp), with SHA-256 respectively
 `371899b0677c9c628ee859494379d026f9862cee958be0febe2ed08bf1a1faad` and
 `a940d159643893172bc497c3d4fd8bd90c543d5394f25b33348b1b4bef8d00fd`.
 
@@ -31,8 +33,63 @@ V(c/σ). Each step uses a fresh uniform point per equal temporal stratum
 and subtracts the supplied step times the unit projected gradient.
 An empty subspace or undefined direction fails explicitly.
 
-Spatial integration computes ∫(ρ²S − ρJ²) dx for triangular-smoothed
-uniform intervals, with density, flux and velocity second moment respectively.
+### CDF-corrected rank velocity and energy
+
+For one feature, draw edge $i$ with probability $w_i$ and independent
+$\xi\sim U[0,1]$ and $Z$ with density $1-|z|$ on $[-1,1]$. Keep the draw
+fixed along the path. With normalized interval bounds $a_i(t),b_i(t)$,
+the auxiliary position and velocity are
+
+$$
+X=(1-\xi)a_i+\xi b_i+sZ,\qquad
+V=\dot X=(1-\xi)\dot a_i+\xi\dot b_i+\dot s Z,
+\qquad s=0.16t^2(1-t)^2.
+$$
+
+Let $F_t$ be the full auxiliary CDF and $\rho=\partial_x F_t$ its density.
+The native kernel accumulates the density, flux
+$J=\rho\,\mathbb E[V\mid X=x]$ and second moment density
+$S=\rho\,\mathbb E[V^2\mid X=x]$. These moments include edge probabilities.
+Conservation of mass gives $\partial_t\rho=-\partial_x J$. Integrating
+from the left, where the flux vanishes, gives $\partial_t F_t(x)=-J(x)$.
+Thus the corrected rank $U(t)=F_t(X(t))$ has velocity almost everywhere
+
+$$
+\dot U=\rho(X)V-J(X).
+$$
+
+Conditioning on position and integrating over the population gives
+
+$$
+\mathbb E[\dot U^2]
+=\int \left(\rho^2 S-2\rho J^2+\rho J^2\right)\,dx
+=\int \rho(\rho S-J^2)\,dx.
+$$
+
+This is the spatial integral in [smooth.cpp](../../src/axolotl/copulas/smooth.cpp).
+The objective integrates it over unit progress. It measures squared rank
+velocity before applying expression quantiles.
+
+By Cauchy–Schwarz,
+
+$$
+\int_0^1\mathbb E[\dot U^2]dt\ge\mathbb E[(U(1)-U(0))^2].
+$$
+
+At both endpoints the correction and smoothing
+vanish and the weighted rank intervals give a uniform auxiliary law.
+With endpoint interval centre $c_i$ and width $\ell_i$, the same fraction
+$\xi$ gives displacement $\Delta c_i+(\xi-1/2)\Delta\ell_i$. The centred
+fraction has mean zero and variance $1/12$, so the lower bound used by
+[verification](../../src/axolotl/copulas/verification.py) is
+
+$$
+\sum_i w_i\left[(\Delta c_i)^2+(\Delta\ell_i)^2/12\right].
+$$
+
+This bound applies to the continuous objective. A finite temporal quadrature
+estimate need not satisfy it.
+
 Native adjoints cover both bounds and both time derivatives. PyTorch
 differentiates the straight-reference mean and variance normalization,
 including its time derivative. The pre-noise variance includes width²/12.
@@ -134,10 +191,10 @@ uncertainty describes temporal sampling. It excludes training and donor variatio
 
 ## Software verification
 
-Run the following from the checkout with the reviewed interpreter.
+From the checkout, set `env_root` as in the [installation guide](../../environment/README.md).
 
 ```sh
-PYTHONPATH=src OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -B -m unittest discover -s tests -p 'test_copula_fitting.py' -v
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 "$env_root/venv/bin/python" -I -B -m unittest discover -s tests -p 'test_copula_fitting.py' -v
 ```
 
 The test file provides executable examples of both fits on synthetic 4×5

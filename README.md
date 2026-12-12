@@ -1,31 +1,37 @@
 # AXOLOTL
 
-AXOLOTL (Anchored Exploration of Latent Trajectories for Therapeutic Learning)
-is research software for modelling continuous paths between weighted
-single-cell expression populations.
+**Anchored Exploration of Latent Trajectories for Therapeutic Learning**
 
-## Method and scope
+AXOLOTL is a computational research framework for modelling continuous transitions between cellular populations. The project is motivated by understanding cellular state plasticity and ultimately identifying interventions capable of directing cells toward desired states.
 
-Balanced transport assigns mass to ordered endpoint pairs. The
-[research design](docs/specifications/research_design.md) distinguishes
-expression paths, encoder-induced geometry and copula constructions.
+Conventional interpolation between cellular states can contract gene expression distributions, diminish cellular heterogeneity and distort gene–gene dependencies. AXOLOTL explores distribution-aware alternatives that account for both marginal expression distributions and joint dependence throughout a constructed continuum.
 
-### Implemented modules
+The current implementation focuses on continuous population generation, fitting and characterization, establishing the methodological foundations for the broader research objective.
 
-| Module | Responsibility |
-| --- | --- |
-| [Geometry](docs/specifications/geometry.md) | Evaluate movement costs with Euclidean or fitted isotropic radial basis function (RBF) geometry. |
-| [Optimal transport](docs/specifications/optimal_transport.md) | Construct balanced couplings with exact or Sinkhorn solvers and sample endpoint pairs. |
-| [Population and marginals](docs/specifications/population_marginals.md) | Align weighted observations, features, ranks and quantiles. |
-| [Paths](docs/specifications/paths.md) | Evaluate straight and shared expression paths, velocities, energies and progress. |
-| [Copulas](docs/specifications/copulas.md) | Generate continuous populations with persistent auxiliary assignments. |
-| [Fitting](docs/specifications/copula_fitting.md) | Fit and verify rank-energy and dependence parameters. |
-| [Characterization](docs/specifications/characterization.md) | Measure population discrepancies and local dynamics. |
+## Methodology
 
-## Install and test
+AXOLOTL provides several complementary approaches to continuous population modelling.
 
-For Linux x86_64 or macOS ARM64, use uv 0.13.6 and a C++17 compiler.
-From the checkout, choose a dedicated external environment directory.
+| Method | Description |
+|---|---|
+| Linear transport | Straight interpolation between coupled endpoint configurations. |
+| Rank copula | Population generation through continuous rank-based constructions and interpolated marginal distributions. |
+| Rank-energy copula | Optimization of rank-based paths through a population energy objective. |
+| Expression-anchored copula | Copula construction anchored in expression coordinates. |
+| Dependence-regularized copula | Learned corrections to joint expression structure using endpoint context and statistical dependence objectives. |
+| Geometric interpolation | Continuous expression paths incorporating Euclidean or learned geometry through differentiable encoder composition. |
+
+These constructions operate on weighted endpoint populations and support persistent correspondence across continuous progress.
+
+The framework additionally provides population-level statistical characterization, distributional evaluation, numerical differentiation, geometric analysis and efficient storage and interrogation of generated continua.
+
+<a name="install-and-test"></a>
+
+## Installation
+
+CPU execution has been verified on macOS ARM64 (macOS 12 or later required). The Linux x86-64 dependency lock has been resolved, but installation and execution remain unverified. Installation requires Bash, uv 0.13.6 and a C++17 compiler.
+
+From the repository root:
 
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
@@ -35,62 +41,71 @@ uv python install "$(cat environment/python-version)"
 bash scripts/setup_cpu.sh --env-root "$env_root"
 ```
 
-Setup installs a fresh wheel with hash-locked CPU dependencies.
-See the [environment guide](environment/README.md) for verification and
-the [test guide](tests/README.md) for test commands and validation boundaries.
+See the [installation guide](environment/README.md) for platform requirements, locked dependencies and environment verification.
 
-## Continuous integration
+## Examples
 
-The [CI workflow](.github/workflows/ci.yml) runs on pushes to `main` and pull
-requests targeting `main`. It verifies the locked Linux x86_64 CPU environment,
-builds and verifies the wheel and native kernels, runs unittest discovery,
-executes the examples outside the checkout and checks lint and formatting.
-View logs and results in the repository’s **Actions**
-tab or in the pull request’s **Checks** tab.
+Three self-contained examples demonstrate the principal capabilities using synthetic populations without requiring external datasets or pretrained models.
 
-## Development and reference
+| Example | Description |
+|---|---|
+| [Population generation](examples/population_generation.py) | Construct weighted populations, establish optimal transport correspondence and generate intermediate populations. |
+| [Copula fitting](examples/copula_fitting.py) | Fit rank-energy and dependence-regularized constructions, verify numerical behavior and evaluate fitted paths. |
+| [Continuum characterization](examples/continuum_characterization.py) | Store, access and characterize generated populations and their continuous dynamics. |
 
-The development distribution is `axolotl-research` and imports as `axolotl`.
-Keep the unrelated PyPI `axolotl` trainer out of this environment. Refresh the
-managed installation after editing package code so tests use the current wheel.
-
-Use the [separately pinned Ruff installation](environment/README.md#ruff)
-and run `ruff check .` and `ruff format --check .` from the checkout root,
-using that installation's executable. The [contributor contract](AGENTS.md)
-governs development. The linked module specifications define computational
-behavior, and the [research design](docs/specifications/research_design.md)
-records experimental decisions.
-
-## Validation and limitations
-
-Current evidence covers software checks on synthetic CPU fixtures. Research-scale
-execution, biological validity, therapeutic utility and the initial idiopathic
-pulmonary fibrosis (IPF) comparison remain unvalidated. MPS, CUDA and HPC
-execution remain unverified. Setup and import checks establish software integrity. Manuscript assets and
-checkpoint compatibility require separately authorized work.
-
-## Upstream attribution
-
-[UNAGI](https://github.com/mcgilldinglab/UNAGI) remains external.
-Upstream source licensing and rights to datasets and checkpoints are separate.
-AXOLOTL has no established public release or release license.
-
-Zheng, Y., Schupp, J. C., Adams, T., et al. (2025). *A deep generative model for
-deciphering cellular dynamics and in silico drug discovery in complex diseases*.
-[Nature Biomedical Engineering](https://doi.org/10.1038/s41551-025-01423-7).
-
-## Synthetic examples
-
-After installing the current wheel, run these from the checkout with the
-managed CPU environment. The first two compile temporary native kernels
-using a C++17 compiler (set `CXX` if needed). All three use synthetic data
-and temporary storage. Their numerical settings illustrate the interfaces.
+Run the examples using the installed environment:
 
 ```bash
-"$env_root/venv/bin/python" examples/population_generation.py
-"$env_root/venv/bin/python" examples/copula_fitting.py
-"$env_root/venv/bin/python" examples/continuum_characterization.py
+py="$env_root/venv/bin/python"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+"$py" -I -B "$repo/examples/population_generation.py"
+"$py" -I -B "$repo/examples/copula_fitting.py"
+"$py" -I -B "$repo/examples/continuum_characterization.py"
 ```
 
-The examples compare weighted paths, fit and verify small copulas, and
-reopen a sampled grid to inspect expression statistics and derivatives.
+## Documentation
+
+The [technical reference](docs/technical_reference.md) provides an overview of the framework interfaces, numerical conventions and implementation requirements.
+
+Detailed mathematical specifications are available for:
+
+- [Population representations and marginal distributions](docs/specifications/population_marginals.md)
+- [Optimal transport](docs/specifications/optimal_transport.md)
+- [Copula constructions](docs/specifications/copulas.md)
+- [Copula fitting](docs/specifications/copula_fitting.md)
+- [Geometry](docs/specifications/geometry.md)
+- [Continuous paths](docs/specifications/paths.md)
+- [Population characterization](docs/specifications/characterization.md)
+
+## Repository structure
+
+```text
+src/axolotl/
+├── population.py
+├── marginals.py
+├── auxiliary.py
+├── continuum.py
+├── optimal_transport/
+├── copulas/
+├── geometry/
+├── paths/
+└── characterization/
+
+examples/       Executable scientific examples
+docs/           Mathematical and technical documentation
+tests/          Independent numerical and software tests
+environment/    Reproducible CPU environments
+scripts/        Installation and verification
+```
+
+## Scientific scope
+
+AXOLOTL constructs continuous population models from endpoint distributions. Progress along a constructed continuum does not necessarily correspond to biological time, and modelled statistical dependencies do not establish causal relationships.
+
+The current implementation addresses population generation, distributional structure and continuous cellular state characterization. Therapeutic learning remains the broader research objective rather than a validated capability of the present software.
+
+## Development and verification
+
+The framework includes independent mathematical tests, numerical gradient verification, synthetic fitting tests and reproducible computational environments.
+
+See [tests](tests/README.md) for validation procedures and [AGENTS.md](AGENTS.md) for the project's scientific and engineering conventions.

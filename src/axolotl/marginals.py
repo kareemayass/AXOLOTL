@@ -19,13 +19,23 @@ def _validate(x: np.ndarray, w: np.ndarray) -> None:
         raise ValueError("expected finite values and aligned float64 probability masses")
 
 
+def _check_support(upper: np.ndarray) -> None:
+    """Distinct positive-mass values must each occupy a nonempty interval ending by one."""
+    if upper[0] <= 0 or np.any(upper[1:] <= upper[:-1]):
+        raise ValueError("unresolved cumulative probability interval")
+
+
 def intervals(x: np.ndarray, w: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Return the weighted empirical rank interval for each edge, pooling exact ties."""
     _validate(x, w)
     order = np.argsort(x, kind="stable")
     start = np.r_[0, np.flatnonzero(np.diff(x[order])) + 1]
-    bounds = np.r_[0.0, np.cumsum(np.add.reduceat(w[order], start))]
-    bounds[-1] = 1.0
+    mass = np.add.reduceat(w[order], start)
+    bounds = np.r_[0.0, np.cumsum(mass)]
+    positive = np.flatnonzero(mass > 0)
+    # Close the last atom at one, including any trailing zero-mass groups.
+    bounds[positive[-1] + 1 :] = 1.0
+    _check_support(bounds[positive + 1])
     group = np.empty_like(order)
     group[order] = np.repeat(np.arange(len(start)), np.diff(np.r_[start, len(x)]))
     return bounds[group], bounds[group + 1]
@@ -73,7 +83,12 @@ def empirical_quantile(x: np.ndarray, w: np.ndarray, u: np.ndarray) -> np.ndarra
     order = order[w[order] > 0]
     cum = np.cumsum(w[order])
     cum[-1] = 1.0
-    return x[order[np.searchsorted(cum, u, side="left")]]
+    # Preserve row-wise summation, but only distinct values need distinct bounds.
+    values = x[order]
+    ends = np.r_[values[1:] != values[:-1], True]
+    cum = cum[ends]
+    _check_support(cum)
+    return values[ends][np.searchsorted(cum, u, side="left")]
 
 
 def zero_mass(p0: float, p1: float, t: float) -> float:

@@ -1,6 +1,7 @@
 # Continuous population characterization
 
-All calculations use finite float64 arrays. Rows are observations, positive
+The array-based estimators below use finite float64 inputs. The PyTorch
+discrepancy functions also accept float32 inputs and compute in float64. Rows are observations, positive
 transport edges or panel occurrences. Columns are ordered features.
 Preserve row and feature order when passing arrays. Array-only routines cannot
 detect an upstream permutation. Use the [population contracts](population_marginals.md)
@@ -107,6 +108,10 @@ Euclidean distances with reference-order ties. Supply one excluded reference
 index per query (−1 for no match). Equal coordinates alone never establish
 identity. reference_bandwidth is the median over unordered off-diagonal
 Euclidean distances, averaging the two middle values for even counts.
+For n reference rows, `reference_bandwidth()` materializes and sorts all
+n(n−1)/2 float64 distances. Memory is quadratic in n, including sorting
+workspace. The block size in `gaussian_mmd()` bounds its pairwise working
+arrays to a block at a time and does not reduce bandwidth-selection memory.
 
 gaussian_mmd returns signed unbiased squared estimates and their arithmetic
 mean for explicit positive bandwidths. For each Gaussian kernel with exponent

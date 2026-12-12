@@ -1,5 +1,6 @@
 # AXOLOTL research design
 
+The [technical reference](../technical_reference.md) describes the current software scope.
 The framework compares continuous population constructions on ordered
 weighted endpoint pairs. The [population contracts](population_marginals.md)
 record method identities. [Copula fitting](copula_fitting.md) and

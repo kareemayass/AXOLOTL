@@ -91,8 +91,9 @@ The feasibility objective averages instantaneous latent and standardized
 expression squared speeds over uniformly sampled times and coupling-sampled
 endpoint pairs. Each term is divided by its own pair-specific integrated
 straight energy, using the same latent metric for its numerator and denominator.
-The expression term is multiplied by the explicit nonnegative expression_weight. Both denominators must be positive. The experiment records the metric, scale, pair partition, quadrature, seeds,
-optimizer and checkpoints externally.
+The explicit nonnegative `expression_weight` multiplies the expression term.
+Both denominators must be positive. Callers must record the metric, scale,
+pair partition, quadrature, seeds, optimizer and checkpoints externally.
 
 Use the weighted population interface above to sample
 paired row positions from an aligned joint law. For each draw, gather the

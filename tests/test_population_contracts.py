@@ -56,6 +56,40 @@ class PopulationContracts(unittest.TestCase):
         with self.assertRaises(ValueError):
             intervals(x, w * 2)
 
+    def test_terminal_zero_mass(self):
+        x = np.array([0.0, 1.0, 2.0])
+        for second in (0.5000000000005, 0.4999999999995):
+            w = np.array([0.5, second, 0.0])
+            lower, upper = intervals(x, w)
+            np.testing.assert_array_equal(lower, [0.0, 0.5, 1.0])
+            np.testing.assert_array_equal(upper, [0.5, 1.0, 1.0])
+            np.testing.assert_array_equal(empirical_quantile(x, w, np.array([1.0])), [1.0])
+
+    def test_unresolved_positive_mass(self):
+        x = np.array([0.0, 1.0, 2.0])
+        for w in (
+            np.array([0.5, 0.5000000000005, 1e-14]),
+            np.array([0.5, 0.5, 1e-20]),
+            np.array([0.5, 1e-20, 0.5]),
+        ):
+            with self.subTest(w=w):
+                with self.assertRaisesRegex(ValueError, "unresolved"):
+                    intervals(x, w)
+                with self.assertRaisesRegex(ValueError, "unresolved"):
+                    empirical_quantile(x, w, np.array([1.0]))
+
+        # A representable tiny tail remains eligible, without a minimum mass threshold.
+        w = np.array([0.5, 0.5 - 1e-14, 1e-14])
+        lower, upper = intervals(x, w)
+        self.assertLess(lower[-1], upper[-1])
+        np.testing.assert_array_equal(empirical_quantile(x, w, np.array([1.0])), [2.0])
+
+    def test_tied_rows_share_one_probability_interval(self):
+        x = np.array([1.0, 1.0, 2.0])
+        w = np.array([0.5, 1e-20, 0.5])
+        np.testing.assert_array_equal(intervals(x, w)[1], [0.5, 0.5, 1.0])
+        np.testing.assert_array_equal(empirical_quantile(x, w, np.array([0.5, 1.0])), [1.0, 2.0])
+
     def test_hurdle(self):
         x = np.array([0.0, 1.0, 1.0, 3.0])
         u = assigned_ranks(*intervals(x, np.full(4, 0.25)), np.array([0.5, 0.25, 0.75, 0.5]))

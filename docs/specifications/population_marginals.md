@@ -22,7 +22,11 @@ masses with assignments. No implicit reordering or renormalization occurs.
 In `axolotl.marginals`, use finite real vectors and aligned nonnegative
 float64 probabilities summing to one within 1e−12. Stable sorting and exact
 ties give intervals [mass below, mass through] and their midpoint ranks.
-The terminal bound is exactly one. Empirical quantiles take the first
+The last positive-mass value ends at exactly one. Higher zero-mass values
+have interval [1,1]. Both rank intervals and empirical quantiles reject
+a cumulative law if distinct positive-mass values lack strictly increasing
+upper bounds after terminal closure, even when total mass passes validation.
+No mass is rescaled. Empirical quantiles take the first
 positive-weight observation reaching u, with the minimum at u=0.
 Zero-weight rows carry no probability. Use positive support for spline fitting.
 

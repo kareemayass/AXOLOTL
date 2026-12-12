@@ -85,8 +85,14 @@ and order. At endpoints use assigned ranks directly. Reject unresolved widths
 and smoothing. Rank mass tolerance is 1e−9 with admissible ranks [0,1+1e−12].
 Anchored mass and rank tolerance is 1e−7 with clipping after validation.
 
-The packaged C++ source extracts the density channel of production cdf.cpp
-(SHA-256 c538fb269bdf5d9babead6f52167b9d5318c2df51a7e15aff1026442f3701755).
+The rank evaluator permits upper roundoff through 1+1e−12 and extrapolates
+the positive spline for that case. It rejects overshoot on all-zero support.
+The public hurdle quantile itself accepts only probabilities in [0,1].
+
+The packaged [cdf.cpp](../../src/axolotl/copulas/cdf.cpp) has SHA-256
+`c820d7fc3d234aa23278c9d189ec318d3a7de0e5e5b94dd0f3127ea6101479e9`.
+It extracts the density channel of the original production source (SHA-256
+`c538fb269bdf5d9babead6f52167b9d5318c2df51a7e15aff1026442f3701755`).
 Six events per edge, local polynomial integration and compensated accumulation
 give O(E log E) work and O(E) storage. No dense pair matrix is needed.
 

@@ -83,7 +83,7 @@ several O(nm) working arrays. Sampling preparation takes O(k) or O(nm) time
 and space for the sparse or dense CDF respectively. Drawing p pairs uses
 O(p log k) or O(p log(nm)) search work and O(p) temporary storage.
 
-The supplied advanced-to-healthy sizes imply 101,240,468 pairs, 405 MB for
+For example, 101,240,468 pairs require approximately 405 MB for
 one float32 matrix or 810 MB for one float64 matrix (decimal units). The
 exact cost and dense result alone account for approximately 1.62 GB before
 native workspace. The dense sampling cache adds approximately 810 MB.
