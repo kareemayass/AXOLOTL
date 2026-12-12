@@ -16,8 +16,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from axolotl.conditional_interpolant import InterpolantConfig
-from axolotl.molecular.interpolant import MolecularInterpolant
+from axolotl.paths.interpolant import ExpressionInterpolant, InterpolantConfig
 
 from ...characterization.evaluation import compare
 from ...copulas.native import build, native_cdf
@@ -129,11 +128,11 @@ class Study:
             self.i, self.j, self.k, self.donors, self.mass, seed=seed, size=self.c["size"]
         )
 
-    def model(self, name: str) -> MolecularInterpolant:
-        net = MolecularInterpolant(
+    def model(self, name: str) -> ExpressionInterpolant:
+        net = ExpressionInterpolant(
             torch.from_numpy(self.scale),
             InterpolantConfig(
-                latent_dim=len(self.scale), seed=521209, hidden_dims=(128, 128), activation="selu"
+                feature_dim=len(self.scale), seed=521209, hidden_dims=(128, 128), activation="selu"
             ),
             epsilon=0.001,
         )
@@ -450,7 +449,7 @@ def main() -> None:
         command=sys.argv,
         revision=revision,
         dirty=dirty,
-        loaded_interpolant_sha256=sha(Path(inspect.getfile(MolecularInterpolant))),
+        loaded_interpolant_sha256=sha(Path(inspect.getfile(ExpressionInterpolant))),
         python_executable=sys.executable,
         plotting_version=version("matplotlib") if args.stage == "figures" else None,
         start_unix=start,

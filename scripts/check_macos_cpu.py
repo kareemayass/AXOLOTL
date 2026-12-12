@@ -30,10 +30,10 @@ CORE_IMPORTS = (
     "threadpoolctl",
     "axolotl.geometry",
     "axolotl.optimal_transport",
-    "axolotl.conditional_interpolant",
-    "axolotl.metric_flow_matching",
-    "axolotl.ode_integration",
-    "axolotl.trajectory_segmentation",
+    "axolotl.paths.interpolant",
+    "axolotl.copulas",
+    "axolotl.continuum",
+    "axolotl.characterization.discrepancy",
 )
 
 

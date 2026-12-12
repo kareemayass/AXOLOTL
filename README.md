@@ -1,27 +1,14 @@
 # AXOLOTL
 
 AXOLOTL (Anchored Exploration of Latent Trajectories for Therapeutic Learning)
-is a research software project for modeling continuous paths between
-populations in single-cell latent spaces. It investigates whether those
-paths and the transcriptional changes along them can inform inverse
-therapeutic discovery.
+is research software for modelling continuous paths between weighted
+single-cell expression populations.
 
 ## Method and scope
 
-AXOLOTL uses balanced optimal transport to couple ordered source and
-target populations. Conditional interpolants define paths between sampled
-endpoint pairs. A velocity field learns from those paths, and ODE
-integration reconstructs trajectories for a population. Segmentation
-places shared boundary times at equal increments of population mean
-geometric arc length. Transcriptional characterization decodes each cell at
-those boundaries and summarizes paired expression changes across the population.
-
-The [research design](docs/specifications/research_design.md) defines a
-controlled comparison between optimal-transport conditional flow matching
-(OT-CFM) with linear paths and metric flow matching (MFM) with learned,
-geometry-aware paths. The design shares the coupling and uses Euclidean
-velocity regression in both arms to isolate the contribution of the
-conditional interpolant.
+Balanced transport assigns mass to ordered endpoint pairs. The
+[research design](docs/specifications/research_design.md) distinguishes
+expression paths, encoder-induced geometry and copula constructions.
 
 ### Implemented modules
 
@@ -29,27 +16,11 @@ conditional interpolant.
 | --- | --- |
 | [Geometry](docs/specifications/geometry.md) | Evaluate movement costs with Euclidean or fitted isotropic radial basis function (RBF) geometry. |
 | [Optimal transport](docs/specifications/optimal_transport.md) | Construct balanced couplings with exact or Sinkhorn solvers and sample endpoint pairs. |
-| [Conditional interpolants](docs/specifications/conditional_interpolant.md) | Evaluate linear paths or learn endpoint-preserving paths under a supplied geometry. |
-| [Metric flow matching](docs/specifications/metric_flow_matching.md) | Fit a population velocity field from fixed conditional supervision. |
-| [ODE integration](docs/specifications/ode_integration.md) | Reconstruct ordered trajectories with adaptive Dormand–Prince or fixed-step RK4 integration. |
-| [Trajectory segmentation](docs/specifications/trajectory_segmentation.md) | Measure geometric progress and reconstruct states at shared segment boundaries. |
-| [Transcriptional characterization](docs/specifications/transcriptional_characterization.md) | Decode expected expression and summarize signed changes and cellular heterogeneity. |
-| [Perturbation evaluation](docs/specifications/perturbation_evaluation.md) | Evaluate supplied perturbations, response distinguishability, and intervention recovery. |
-
-The implemented core operates on caller-supplied tensors and accepts a
-model-independent decoder. Planned research stages include UNAGI integration,
-gene modulation, inverse intervention optimization, and compound nomination
-and evaluation.
-
-The [shared molecular interpolant](docs/specifications/molecular_interpolant.md) generates
-nonnegative molecular configurations and instantaneous velocities for weighted endpoint
-pairs. Continuous energy uses the frozen encoder JVP at each generated configuration.
-Molecular marginal flow matching remains planned.
-
-The historical [molecular landscape and recovery workflows](docs/reproducibility/molecular_workflows.md)
-generate encoder-consistent paths, evaluate direct aggregate perturbations against
-position-specific healthy references, and characterize paired recovery paths.
-Their IPF replay uses the superseded latent-chord energy approximation.
+| [Population and marginals](docs/specifications/population_marginals.md) | Align weighted observations, features, ranks and quantiles. |
+| [Paths](docs/specifications/paths.md) | Evaluate straight and shared expression paths, velocities, energies and progress. |
+| [Copulas](docs/specifications/copulas.md) | Generate continuous populations with persistent auxiliary assignments. |
+| [Fitting](docs/specifications/copula_fitting.md) | Fit and verify rank-energy and dependence parameters. |
+| [Characterization](docs/specifications/characterization.md) | Measure population discrepancies and local dynamics. |
 
 ## Install and test
 
@@ -86,58 +57,6 @@ builds AXOLOTL from the checkout, and runs the complete unittest suite and pinne
 Ruff lint and format checks. View logs and results in the repository’s **Actions**
 tab or in the pull request’s **Checks** tab.
 
-## Synthetic example
-
-Compose Euclidean geometry, ODE integration, trajectory segmentation and
-transcriptional characterization for a two-point population. An analytic
-field moves both points along the first coordinate at increasing speed.
-A synthetic decoder squares each coordinate to produce two expression channels.
-Run this example with the managed interpreter.
-
-```python
-import torch
-
-from axolotl.geometry import EuclideanGeometry
-from axolotl.ode_integration import Dopri5Config, integrate
-from axolotl.trajectory_segmentation import segment_trajectories
-from axolotl.transcriptional_characterization import characterize_transcription
-
-initial = torch.tensor([[0.0, 0.0], [0.0, 1.0]], dtype=torch.float64)
-direction = initial.new_tensor([1.0, 0.0])
-times = torch.linspace(0.0, 1.0, 33, dtype=initial.dtype, device=initial.device)
-
-
-def field(time: torch.Tensor, states: torch.Tensor) -> torch.Tensor:
-    return (2.0 * time * direction).expand_as(states)
-
-
-# Synthetic software settings.
-solver = Dopri5Config(rtol=1e-7, atol=1e-9, max_internal_steps=1000)
-trajectories = integrate(
-    vector_field=field,
-    initial_states=initial,
-    times=times,
-    solver=solver,
-)
-segments = segment_trajectories(
-    trajectories,
-    vector_field=field,
-    geometry=EuclideanGeometry(),
-    n_segments=4,
-    solver=solver,
-)
-characterization = characterize_transcription(
-    segments.boundary_states,
-    decoder=torch.square,
-    pseudocount=0.1,
-    change_threshold=0.01,
-    batch_size=1,
-)
-
-print(segments.boundary_times)                     # Five shared boundary times.
-print(characterization.mean_expression_change)   # (4, 2): segments, genes.
-```
-
 ## Development and reference
 
 The development distribution is `axolotl-research` and imports as `axolotl`.
@@ -160,12 +79,6 @@ the AXOLOTL core on macOS ARM64 and AXOLOTL with UNAGI on Linux x86_64.
 Native macOS UNAGI integration, MPS, CUDA and HPC execution remain unverified.
 Setup and import checks establish software integrity. Manuscript assets and
 checkpoint compatibility require separately authorized work.
-
-### Regulatory modelling and intervention dynamics
-
-The planned intervention formulation parameterizes gene modulation through signed log-fold changes in target gene expression. Network-based influence propagation and learned cellular representations will be evaluated as mechanisms for estimating downstream transcriptional responses, without explicitly learning the underlying regulatory dynamics.
-
-Future work could incorporate regulatory dynamics learned from interventional single-cell data to improve perturbation-response fidelity and extend trajectory-guided intervention discovery towards temporally coordinated therapeutic interventions.
 
 ## Upstream attribution
 

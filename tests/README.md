@@ -45,43 +45,10 @@ plans to check costs, marginals, solver failures, sample frequencies, and
 restoration of sparse and dense couplings. Cost and sampling tests require
 PyTorch. Solver tests also require POT from the approved CPU lock.
 
-`test_conditional_interpolant.py` compares analytical and finite-difference
-velocities with the JVP, checks fixed validation and best-state restoration,
-and uses a synthetic RBF semicircle to check integrated energy, unchanged
-geometry and coupling probabilities, seeded training and state restoration.
-
-`test_metric_flow_matching.py` checks analytical objectives, private RNGs,
-fixed validation supervision, best-state restoration, and frozen dependencies.
-Independent times test regression on a known translation, a quadratic path,
-and a fitted synthetic RBF semicircle path.
-
-`test_ode_integration.py` checks analytical solutions, time boundaries,
-population batching and preservation of model state. A single-pair synthetic
-semicircle checks reconstruction of a conditional path from a fitted velocity field.
-
-`test_trajectory_segmentation.py` verifies constant and variable speed,
-absolute population averaging, plateau selection, zero movement and
-precision, and a synthetic semicircle with a fitted RBF metric. Boundary
-state tests exercise ODE reintegration and preservation of model state
-and population order.
-
-`test_transcriptional_characterization.py` checks analytic nonlinear decoding,
-paired changes, population variability, threshold equality, log-fold changes,
-batch equivalence, optional profile retention, numerical stability, decoder
-state preservation and input validation on synthetic CPU tensors.
-
-`test_perturbation_evaluation.py` verifies response and recovery metrics,
-distinguishability, matching and repeated-run stability using analytical
-software fixtures. `test_perturbation_evaluation_scale.py` checks 5,000 cells,
-1,993 genes and 118 targets with sparse-valued fractional synthetic inputs.
-See the [Module 8 validation report](perturbation_evaluation_validation.md).
-
-`test_shared_execution.py` checks random stream construction, restoration of
-module modes on success and failure, and independent model state snapshots.
-
-`test_trajectory_evaluation.py` checks exact neighbour distances and self-exclusion,
-independent kernel-matrix expectations for signed MMD²ᵤ, population geometric
-progress and expected-expression diagnostics on synthetic fixtures.
-
-The original IPF pilot fixtures also check partition allocation and ordering
-and the final-report completion requirement.
+The path tests cover weighted support, shared boundaries, nonlinear encoder
+JVPs, energy integration, reproducible private initialization, sampled loss,
+endpoint derivatives and progress inversion. See [paths](../docs/specifications/paths.md).
+The discrepancy tests check positional self-exclusion, reference-order ties,
+bandwidth and signed squared MMD against explicit kernels. Population, copula,
+fitting and characterization fixtures exercise the remaining framework
+independently of historical experiment assets.

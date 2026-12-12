@@ -8,10 +8,10 @@ Optional coordinates have the same observation order and a required representati
 name. Distinguish released coordinates from encoder outputs. Callers establish
 row provenance before passing tensors. Float32 and float64 tensors share a
 device. Weight sums allow absolute error max(1e−12, dtype epsilon). Treat inputs
-as read-only. The existing paired encoder output type remains specific to paths.
+as read-only.
 
 `optimal_transport.support.CouplingSupport.from_coupling` uses the
-[weighted path contract](weighted_molecular_paths.md). Edge identity is the
+[weighted path contract](paths.md). Edge identity is the
 ordinal within a specific ordered plan. Repeated observations share their
 original IDs. Use validate_populations with an explicit absolute tolerance
 before indexing. Preserve the plan, both ordered axes, feature order and

@@ -33,7 +33,7 @@ use raw units and sparsity uses the fraction of exact zeros. Zero reference
 trace makes the ratio undefined and raises. Energy is twice the cross mean
 Euclidean distance minus both within means, with product masses and zero
 within diagonals included. There is no square root of this discrepancy.
-The separate trajectory_evaluation.gaussian_mmd uses the diagonal-excluding
+The separate discrepancy.gaussian_mmd uses the diagonal-excluding
 unbiased squared estimator and retains negative values.
 
 For sampled panels only, neighbours=k returns each query's mean distance to
@@ -100,3 +100,18 @@ def velocity(root, axes, rows, knot):
 See tests/test_characterization.py for synthetic generation, reopening,
 nonuniform derivatives and independent statistical calculations. The
 experiment-specific reader retains its original benchmark layout separately.
+
+## Population discrepancy
+
+In axolotl.characterization.discrepancy, nearest_neighbours uses exact float64
+Euclidean distances with reference-order ties. Supply one excluded reference
+index per query (−1 for no match). Equal coordinates alone never establish
+identity. reference_bandwidth is the median over unordered off-diagonal
+Euclidean distances, averaging the two middle values for even counts.
+
+gaussian_mmd returns signed unbiased squared estimates and their arithmetic
+mean for explicit positive bandwidths. For each Gaussian kernel with exponent
+−d²/(2σ²), sum off-diagonal within-sample terms divided by m(m−1) and n(n−1)
+and subtract twice the full cross sum divided by mn. Blockwise float64 sums
+require at least two rows per population. Callers enforce disjoint identities.
+Unbiasedness assumes independent draws. Donor-dependent results are descriptive.
