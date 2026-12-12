@@ -52,3 +52,6 @@ ENV/
 *.bai
 *.cram
 *.crai
+
+# macOS metadata
+.DS_Store

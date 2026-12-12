@@ -161,6 +161,12 @@ Native macOS UNAGI integration, MPS, CUDA and HPC execution remain unverified.
 Setup and import checks establish software integrity. Manuscript assets and
 checkpoint compatibility require separately authorized work.
 
+### Regulatory modelling and intervention dynamics
+
+The planned intervention formulation parameterizes gene modulation through signed log-fold changes in target gene expression. Network-based influence propagation and learned cellular representations will be evaluated as mechanisms for estimating downstream transcriptional responses, without explicitly learning the underlying regulatory dynamics.
+
+Future work could incorporate regulatory dynamics learned from interventional single-cell data to improve perturbation-response fidelity and extend trajectory-guided intervention discovery towards temporally coordinated therapeutic interventions.
+
 ## Upstream attribution
 
 [UNAGI](https://github.com/mcgilldinglab/UNAGI) remains external and its
@@ -171,3 +177,5 @@ AXOLOTL has no established public release or release license.
 Zheng, Y., Schupp, J. C., Adams, T., et al. (2025). *A deep generative model for
 deciphering cellular dynamics and in silico drug discovery in complex diseases*.
 [Nature Biomedical Engineering](https://doi.org/10.1038/s41551-025-01423-7).
+
+The [development midpoint molecular fidelity experiment](docs/specifications/molecular_fidelity_experiment.md) compares five frozen population constructions and documents each local execution stage.

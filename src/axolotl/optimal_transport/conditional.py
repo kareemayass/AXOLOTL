@@ -6,7 +6,8 @@ from dataclasses import dataclass
 import torch
 from torch import Tensor
 
-from ..molecular.population import MolecularPopulation, ordered_ids
+from ..molecular.population import MolecularPopulation
+from ..population import ordered_ids
 from .coupling import Coupling, DenseCoupling, SparseCoupling
 from .solver import OTSolver
 from .strategy import global_coupling

@@ -86,6 +86,17 @@ mean geometric arc length, with shared boundary times within each
 population. Select trajectory sampling resolution and segment count
 empirically before the research-scale run.
 
+Once the verified decoder is available, start adaptive intervention
+segmentation from 20 equal geometric arc-length segments. Compare adjacent
+segments using cosine similarity of signed population-mean additive changes
+and the magnitude of change per unit of geometric length. After a merge,
+recompute the characterization from the outer boundary states and reassess
+the neighbouring segments. Retain the original boundaries and summaries
+along with the merge history. Thresholds, ordering, safeguards against
+over-merging and negligible-response handling need review after inspection
+of actual decoded distributions. Freeze segmentation before inverse
+optimization.
+
 ## Transcriptional characterization and intervention targets
 
 Decode conditional expected expression for each cell at every segment

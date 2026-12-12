@@ -39,3 +39,6 @@ indent-style = "space"
 skip-magic-trailing-comma = false
 line-ending = "lf"
 docstring-code-format = true
+
+[tool.setuptools.package-data]
+"axolotl.copulas" = ["cdf.cpp"]

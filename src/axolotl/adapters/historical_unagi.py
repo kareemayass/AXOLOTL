@@ -8,7 +8,7 @@ from pathlib import Path
 
 import torch
 
-from ..molecular.population import ordered_ids
+from ..population import ordered_ids
 from ..replay import verified_file
 
 # Reviewed byte identities, independent of the provisional public UNAGI package pin.

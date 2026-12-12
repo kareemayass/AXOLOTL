@@ -1,23 +1,12 @@
 """Paired, ordered molecular and latent observations."""
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import torch
 from torch import Tensor
 
-
-def ordered_ids(values: Sequence[str], size: int) -> tuple[str, ...]:
-    """Validate an ordered axis without filtering or relabeling identifiers."""
-    ids = tuple(values)
-    if (
-        isinstance(values, str)
-        or len(ids) != size
-        or len(set(ids)) != size
-        or not all(isinstance(s, str) and s for s in ids)
-    ):
-        raise ValueError("expected one unique nonempty identifier per axis position")
-    return ids
+from ..population import ordered_ids
 
 
 def encode_states(q: Tensor, encoder: Callable[[Tensor], Tensor]) -> Tensor:
