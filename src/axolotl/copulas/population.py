@@ -19,6 +19,23 @@ class FittedFeature:
     feature: str
     fingerprint: str
     coefficients: np.ndarray
+    assignment_digest: str | None = None
+
+
+def assignment_digest(xi: np.ndarray, noise: np.ndarray) -> str:
+    """Fingerprint the ordered float64 uniform and triangular feature vectors."""
+    if (
+        xi.ndim != 1
+        or not xi.size
+        or xi.shape != noise.shape
+        or xi.dtype != np.float64
+        or noise.dtype != np.float64
+    ):
+        raise ValueError("expected aligned float64 auxiliary vectors")
+    digest = hashlib.sha256()
+    for vector in (xi, noise):
+        digest.update(np.ascontiguousarray(vector).view(np.uint8))
+    return digest.hexdigest()
 
 
 @dataclass(frozen=True)
@@ -90,6 +107,7 @@ class PopulationPair:
         scale: float | None = None,
         context: np.ndarray | None = None,
         fitted: FittedFeature | None = None,
+        allow_new_assignments: bool = False,
     ) -> FeaturePath:
         """Prepare one named feature with edge-aligned assignments and optional fitted state."""
         if method not in (
@@ -120,6 +138,14 @@ class PopulationPair:
             or fitted.fingerprint != self._digest(feature, columns, scale, context)
         ):
             raise ValueError("incompatible fitted feature or plan")
+        if method == "dependence_regularized_copula":
+            if fitted.assignment_digest is None:
+                raise ValueError("missing original dependence assignments fingerprint")
+            if (
+                fitted.assignment_digest != assignment_digest(xi, noise)
+                and allow_new_assignments is not True
+            ):
+                raise ValueError("changed dependence assignments require explicit opt-in")
         return _prepare(
             *columns,
             self.support.mass.numpy(),

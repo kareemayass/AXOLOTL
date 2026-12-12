@@ -23,6 +23,7 @@ class FeaturePath:
     xi: np.ndarray
     noise: np.ndarray
     anchored: bool
+    midranks: tuple[np.ndarray, np.ndarray]
 
     def prescribed(self, t: float, u: np.ndarray) -> np.ndarray:
         """Evaluate the prescribed marginal at probabilities u."""
@@ -52,10 +53,10 @@ class FeaturePath:
         right = mean + factor * (centered + width / 2)
         return left, right, left + self.xi * (right - left) + s * self.noise
 
-    def evaluate(
+    def ranks(
         self, t: float, cdf: Callable, *, edges: np.ndarray | None = None, corrected: bool = True
     ) -> np.ndarray:
-        """Return raw expression in requested ordinal order after full mixture correction."""
+        """Return ranks in requested ordinal order after full mixture correction."""
         if not 0 <= t <= 1:
             raise ValueError("invalid progress")
         w = self.weights
@@ -92,6 +93,13 @@ class FeaturePath:
                 np.clip(u, 0, 1, out=u)
         if edges is not None:
             u = u[edges]
+        return u
+
+    def evaluate(
+        self, t: float, cdf: Callable, *, edges: np.ndarray | None = None, corrected: bool = True
+    ) -> np.ndarray:
+        """Return raw expression in requested edge order."""
+        u = self.ranks(t, cdf, edges=edges, corrected=corrected)
         if not self.anchored and (u > 1).any():
             # Preserve rank production's permitted upper roundoff and spline extrapolation.
             p = (1 - t) * self.zero[0] + t * self.zero[1]
@@ -149,9 +157,7 @@ def _prepare(
         )
     modes = None
     if theta is not None:
-        spline = BSpline(np.r_[[0.0] * 4, 1 / 3, 2 / 3, [1.0] * 4], np.eye(6), 3)
-        basis = (spline(c0)[:, :, None] * spline(c1)[:, None, :]).reshape(len(w), 36)
-        basis -= w @ basis
+        basis = rank_basis(c0, c1, w)
         if scale is not None:
             if (
                 context is None
@@ -165,4 +171,14 @@ def _prepare(
         if theta.shape != expected or not np.isfinite(theta).all():
             raise ValueError("invalid coefficient axes")
         modes = basis @ theta
-    return FeaturePath(w, bounds, ranks, zero, quantiles, modes, xi, noise, scale is not None)
+    return FeaturePath(
+        w, bounds, ranks, zero, quantiles, modes, xi, noise, scale is not None, (c0, c1)
+    )
+
+
+def rank_basis(c0: np.ndarray, c1: np.ndarray, w: np.ndarray) -> np.ndarray:
+    """Weighted-centred tensor spline design on aligned endpoint midranks."""
+    spline = BSpline(np.r_[[0.0] * 4, 1 / 3, 2 / 3, [1.0] * 4], np.eye(6), 3)
+    basis = (spline(c0)[:, :, None] * spline(c1)[:, None, :]).reshape(len(w), 36)
+    basis -= w @ basis
+    return basis

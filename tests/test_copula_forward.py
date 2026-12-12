@@ -11,7 +11,7 @@ from scipy.integrate import quad
 from scipy.sparse import coo_matrix
 
 from axolotl.copulas.native import build, native_cdf
-from axolotl.copulas.population import FittedFeature, PopulationPair
+from axolotl.copulas.population import FittedFeature, PopulationPair, assignment_digest
 from axolotl.optimal_transport.support import CouplingSupport
 from axolotl.population import ExpressionPopulation
 
@@ -88,7 +88,13 @@ class ForwardTests(unittest.TestCase):
                 if anchored:
                     opts["context"] = np.arange(2 * n, dtype=float)[:, None]
                 theta = np.zeros((37, 2) if anchored else 36)
-                fit = FittedFeature(method, "f0", pair.fingerprint("f0", **opts), theta)
+                fit = FittedFeature(
+                    method,
+                    "f0",
+                    pair.fingerprint("f0", **opts),
+                    theta,
+                    assignment_digest(xi, noise) if anchored else None,
+                )
                 neutral = pair.prepare(method, "f0", xi, noise, fitted=fit, **opts)
                 theta = np.linspace(-0.2, 0.3, theta.size).reshape(theta.shape)
                 path = pair.prepare(

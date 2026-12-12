@@ -45,11 +45,20 @@ with TemporaryDirectory() as folder:
 ```
 
 For fitted methods supply a FittedFeature(method, feature, fingerprint,
-coefficients) recorded at fitting. Compute pair.fingerprint(feature, scale=scale,
+coefficients, assignment_digest) recorded at fitting. Compute pair.fingerprint(feature, scale=scale,
 context=context) with the original inputs. It binds the observation and feature
 axes, support indices, masses, endpoint column values, scale and ordered context
-matrix. Verify coefficient origin separately. Assignments are explicit evaluation
-inputs. Store them in plan order with their feature and plan identities.
+matrix. Verify coefficient origin separately. Dependence fitting records a separate
+SHA-256 of the full ordered float64 ξ vector followed by the triangular noise
+vector for each feature, including fallback states. Retain the original arrays
+or reproducible stream specifications alongside the digest. Exact evaluation
+requires matching both hashes. A deliberately different draw requires
+`allow_new_assignments=True` in pair.prepare. Record those new draws and label
+the result as reassigned. The original fit identity remains intact. A missing
+dependence digest cannot establish provenance. Rank energy integrates the
+auxiliary population independently of individual draws, so rank coefficients
+can be evaluated with any admissible assignments. Reproducing specific
+realized trajectories still requires the original draws.
 Marginal splines are derived once from these assignments and endpoint columns.
 Use path.prescribed(t, u) for the marginal alone.
 
@@ -82,3 +91,6 @@ Six events per edge, local polynomial integration and compensated accumulation
 give O(E log E) work and O(E) storage. No dense pair matrix is needed.
 New benchmark receipts include shared source hashes. Keep prior receipts
 with their producing sources and use separate roots for new executions.
+
+See [copula fitting](copula_fitting.md) for the native fitting build, statistical
+inputs, optimization, selection and synthetic verification contracts.
