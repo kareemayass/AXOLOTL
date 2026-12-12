@@ -66,3 +66,6 @@ Synthetic checks in tests/test_population_contracts.py cover alignment,
 ties, boundaries, the hurdle and both assignment streams.
 
 See [continuous copula generation](copulas.md) for preparation and forward evaluation.
+
+See [continuous characterization](characterization.md) for full populations,
+sampled panels, distribution comparisons and numerical derivatives.

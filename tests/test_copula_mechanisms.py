@@ -5,13 +5,10 @@ import unittest
 import numpy as np
 from scipy.integrate import quad
 
+from axolotl.characterization.dynamics import chord_rms
+from axolotl.characterization.statistics import association, covariance
 from axolotl.experiments.copula_mechanisms.forward import anchored_midpoints
-from axolotl.experiments.copula_mechanisms.statistics import (
-    association,
-    chord_rms,
-    covariance,
-    programme,
-)
+from axolotl.experiments.copula_mechanisms.statistics import programme
 
 
 class MechanismTests(unittest.TestCase):

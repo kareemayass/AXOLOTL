@@ -5,15 +5,15 @@ import unittest
 import numpy as np
 from scipy.integrate import quad
 
-from axolotl.experiments.copula_mechanisms.forward import anchored_midpoints
-from axolotl.experiments.molecular_dynamics.forward import prepare
-from axolotl.experiments.molecular_dynamics.numerics import (
+from axolotl.characterization.dynamics import (
     coherence,
     derivative,
     geometry,
     neighbour_indices,
     random_pairs,
 )
+from axolotl.experiments.copula_mechanisms.forward import anchored_midpoints
+from axolotl.experiments.molecular_dynamics.forward import prepare
 from axolotl.experiments.molecular_dynamics.pipeline import grids, marginal
 
 

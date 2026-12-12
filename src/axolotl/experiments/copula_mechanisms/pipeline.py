@@ -11,12 +11,15 @@ from pathlib import Path
 
 import numpy as np
 
+from ...characterization.dynamics import chord_rms
+from ...characterization.evaluation import pearson_mae
+from ...characterization.statistics import association, covariance, eligible_pairs
 from ...copulas.native import build, native_cdf
 from ..molecular_fidelity.copula import midpoint
 from ..molecular_fidelity.pipeline import read_csv, sha, write_csv
 from ..sampling import forward_sources
 from .forward import anchored_midpoints
-from .statistics import association, chord_rms, covariance, programme
+from .statistics import programme
 
 REUSED = {"OT-Linear": "OT-Linear", "Rank-Copula-KE": "Dep-Copula"}
 NEW = ("Rank-Copula", "Mol-Copula", "Dep-Copula")
@@ -244,16 +247,14 @@ class Inputs:
                 refcorr = association(ref)
                 mask = np.triu(np.isfinite(refcorr), 1)
                 for c in matrices.values():
-                    mask &= np.isfinite(association(c))
+                    mask &= eligible_pairs(c)
                 upper = np.triu_indices(len(self.genes))
                 tag = f"{seed}-{mode}"
                 np.save(folder / f"{tag}-reference.npy", ref[upper])
                 np.save(folder / f"{tag}-mask.npy", mask[upper])
                 for method, c in matrices.items():
                     np.save(folder / f"{tag}-{method}.npy", c[upper])
-                    mae = (
-                        np.mean(abs(association(c)[mask] - refcorr[mask])) if mask.any() else np.nan
-                    )
+                    mae = pearson_mae(association(c), refcorr, mask)
                     row = dict(
                         seed=seed,
                         method=method,
@@ -422,7 +423,7 @@ def main() -> None:
         source={p.name: sha(p) for p in package.glob("*.py")},
         reused_source={
             name: sha(package.parent / "molecular_fidelity" / name)
-            for name in ("pipeline.py", "copula.py", "metrics.py", "sampling.py")
+            for name in ("pipeline.py", "copula.py", "sampling.py")
         },
         parent={k: sha(parent / k / "complete.json") for k in study.receipts},
         revision=rev,

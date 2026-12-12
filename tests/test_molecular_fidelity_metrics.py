@@ -6,8 +6,8 @@ import numpy as np
 from scipy.integrate import quad
 from scipy.stats import wasserstein_distance
 
+from axolotl.characterization.evaluation import compare
 from axolotl.experiments.molecular_fidelity.copula import midpoint
-from axolotl.experiments.molecular_fidelity.metrics import measure
 from axolotl.marginals import intervals
 
 
@@ -16,7 +16,15 @@ class MolecularFidelityMetricTests(unittest.TestCase):
         rng = np.random.default_rng(42)
         x, y = [rng.integers(0, 6, (18, 4)).astype(float) for _ in range(2)]
         scale = np.array([1.0, 2.0, 3.0, 4.0])
-        s, d = measure(x, y, scale, neighbours=True)
+        s, d = compare(
+            x,
+            y,
+            scale=scale,
+            features=tuple("abcd"),
+            reference_features=tuple("abcd"),
+            weights=None,
+            neighbours=15,
+        )
         a, b = x / scale, y / scale
         ab = np.linalg.norm(a[:, None] - b, axis=2)
         within = [np.linalg.norm(z[:, None] - z, axis=2).mean() for z in (a, b)]
@@ -34,7 +42,15 @@ class MolecularFidelityMetricTests(unittest.TestCase):
             s["zero_w1"], wasserstein_distance((x == 0).mean(1), (y == 0).mean(1))
         )
         with self.assertRaises(ValueError):
-            measure(x, np.zeros_like(y), scale)
+            compare(
+                x,
+                np.zeros_like(y),
+                scale=scale,
+                features=tuple("abcd"),
+                reference_features=tuple("abcd"),
+                weights=None,
+                neighbours=None,
+            )
 
     def test_frozen_midpoint_with_independent_scalar_cdf(self):
         # Identical endpoints, finite-width smoothing and nonzero centre corrections.

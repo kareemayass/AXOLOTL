@@ -19,10 +19,10 @@ import torch
 from axolotl.conditional_interpolant import InterpolantConfig
 from axolotl.molecular.interpolant import MolecularInterpolant
 
+from ...characterization.evaluation import compare
 from ...copulas.native import build, native_cdf
 from ..sampling import forward_sources
 from .copula import midpoint
-from .metrics import measure
 from .sampling import donor_weights, midpoint_draws
 
 METHODS = ("Mixture", "OT-Linear", "OT-Euclidean", "OT-Riemannian", "Dep-Copula")
@@ -214,7 +214,15 @@ class Study:
             y = self.q[self.draws(seed).reference]
             for method in METHODS:
                 x = np.load(folder / (method + ".npy"), allow_pickle=False)
-                scores, detail = measure(x, y, self.scale)
+                scores, detail = compare(
+                    x,
+                    y,
+                    scale=self.scale,
+                    features=self.genes,
+                    reference_features=self.genes,
+                    weights=None,
+                    neighbours=None,
+                )
                 if seed in self.c["seeds"][:3] and method in METHODS[:4]:
                     archived = ("mix", "B2", "M1", "M2")[METHODS.index(method)]
                     original = json.loads(
@@ -239,7 +247,15 @@ class Study:
             x = np.random.default_rng(seed).choice(
                 pool, self.c["size"], p=donor_weights(self.donors[pool])
             )
-            scores, _ = measure(self.q[x], self.q[y], self.scale)
+            scores, _ = compare(
+                self.q[x],
+                self.q[y],
+                scale=self.scale,
+                features=self.genes,
+                reference_features=self.genes,
+                weights=None,
+                neighbours=None,
+            )
             rows.append(dict(seed=seed, fold="pool", **scores))
             draws[str(seed) + "_query"] = x
             draws[str(seed) + "_ref"] = y
@@ -262,8 +278,14 @@ class Study:
                 mu = donor_weights(self.donors[pool]) @ self.q[pool]
                 x, y = self.q[a], self.q[b]
                 for alpha in self.c["contraction"]:
-                    scores, _ = measure(
-                        x if alpha == 1 else mu + alpha * (x - mu), y, self.scale, neighbours=True
+                    scores, _ = compare(
+                        x if alpha == 1 else mu + alpha * (x - mu),
+                        y,
+                        scale=self.scale,
+                        features=self.genes,
+                        reference_features=self.genes,
+                        weights=None,
+                        neighbours=15,
                     )
                     original = next(
                         row

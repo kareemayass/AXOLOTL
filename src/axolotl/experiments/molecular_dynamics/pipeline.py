@@ -11,6 +11,13 @@ from pathlib import Path
 
 import numpy as np
 
+from ...characterization.dynamics import (
+    coherence,
+    derivative,
+    neighbour_indices,
+    random_pairs,
+    unit,
+)
 from ...copulas.native import build, native_cdf
 from ...marginals import empirical_quantile, zero_mass
 from ..copula_mechanisms.pipeline import Inputs, verified
@@ -18,7 +25,6 @@ from ..molecular_fidelity.pipeline import sha, write_csv
 from ..sampling import forward_sources
 from .artifact import Continuum, diagnostics
 from .forward import prepare
-from .numerics import coherence, derivative, neighbour_indices, random_pairs, unit
 
 
 def grids(base):
@@ -397,7 +403,7 @@ def main() -> None:
         package.parent / "copula_mechanisms/pipeline.py",
         *(
             package.parent / "molecular_fidelity" / f
-            for f in ("pipeline.py", "copula.py", "sampling.py", "metrics.py")
+            for f in ("pipeline.py", "copula.py", "sampling.py")
         ),
     ]
     binding = None

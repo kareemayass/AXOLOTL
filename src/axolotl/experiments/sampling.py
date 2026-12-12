@@ -26,6 +26,9 @@ def forward_sources() -> dict[str, str]:
         name: sha256((root / name).read_bytes()).hexdigest()
         for name in (
             "experiments/sampling.py",
+            "characterization/statistics.py",
+            "characterization/evaluation.py",
+            "characterization/dynamics.py",
             "auxiliary.py",
             "marginals.py",
             "copulas/native.py",
