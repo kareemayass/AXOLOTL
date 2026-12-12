@@ -8,7 +8,6 @@ import torch
 from scipy.sparse import coo_matrix
 
 from axolotl.auxiliary import assigned_ranks, sample_auxiliaries
-from axolotl.experiments.sampling import benchmark_draws
 from axolotl.marginals import (
     empirical_quantile,
     hurdle_quantile,
@@ -76,11 +75,6 @@ class PopulationContracts(unittest.TestCase):
             a = np.full(5, offset)
             np.testing.assert_array_equal(assigned_ranks(a, a + 0.5, xi), offset + xi * 0.5)
         self.assertTrue((abs(noise) <= 1).all())
-        for j in (1, 2):
-            rng = np.random.default_rng(20261210 if j == 2 else [20261210, 1, j])
-            if j == 2:
-                rng.random(33 * 5)
-            other = np.random.default_rng([20261210, 4871, j])
-            np.testing.assert_array_equal(
-                benchmark_draws(j, 31, 5), (rng.random(5), other.random(5) - other.random(5))
-            )
+        np.testing.assert_array_equal(xi, np.random.default_rng(3).random(5))
+        other = np.random.default_rng(4)
+        np.testing.assert_array_equal(noise, other.random(5) - other.random(5))

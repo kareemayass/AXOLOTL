@@ -89,8 +89,6 @@ The packaged C++ source extracts the density channel of production cdf.cpp
 (SHA-256 c538fb269bdf5d9babead6f52167b9d5318c2df51a7e15aff1026442f3701755).
 Six events per edge, local polynomial integration and compensated accumulation
 give O(E log E) work and O(E) storage. No dense pair matrix is needed.
-New benchmark receipts include shared source hashes. Keep prior receipts
-with their producing sources and use separate roots for new executions.
 
 See [copula fitting](copula_fitting.md) for the native fitting build, statistical
 inputs, optimization, selection and synthetic verification contracts.

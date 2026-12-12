@@ -91,4 +91,18 @@ Zheng, Y., Schupp, J. C., Adams, T., et al. (2025). *A deep generative model for
 deciphering cellular dynamics and in silico drug discovery in complex diseases*.
 [Nature Biomedical Engineering](https://doi.org/10.1038/s41551-025-01423-7).
 
-The [development midpoint molecular fidelity experiment](docs/specifications/molecular_fidelity_experiment.md) compares five frozen population constructions and documents each local execution stage.
+## Synthetic examples
+
+After installing the current wheel, run these from the checkout with the
+managed CPU environment. The first two compile temporary native kernels
+using a C++17 compiler (set `CXX` if needed). All three use synthetic data
+and temporary storage. Their numerical settings illustrate the interfaces.
+
+```bash
+"$env_root/venv/bin/python" examples/population_generation.py
+"$env_root/venv/bin/python" examples/copula_fitting.py
+"$env_root/venv/bin/python" examples/continuum_characterization.py
+```
+
+The examples compare weighted paths, fit and verify small copulas, and
+reopen a sampled grid to inspect expression statistics and derivatives.

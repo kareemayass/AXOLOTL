@@ -47,21 +47,11 @@ endpoints via assigned_ranks = lower + ξ (upper − lower). The triangular
 variate is the first uniform vector minus the second from the noise stream.
 Store assignments or exact initial generator states, order and draw counts.
 
-The benchmark input convention in `experiments/sampling.py` uses PCG64
-[20261210,1,j] and [20261210,4871,j]. For the 16 integer linspace feature
-positions the first stream instead advances seed 20261210 by 33 times
-the position ordinal times edge count. Original artifact names remain external.
+The method identifiers are `ot_linear`, `rank_copula`, `rank_energy_copula`,
+`expression_anchored_copula` and `dependence_regularized_copula`.
+Straight interpolation acts directly on endpoint pairs. Copula methods
+use persistent assignments on the complete support.
 
-| Canonical identifier | Benchmark provenance |
-|---|---|
-| ot_linear | OT-Linear |
-| rank_copula | Smoothed zero-centre correction |
-| rank_energy_copula | Update 8, Experiment 1 Dep-Copula |
-| expression_anchored_copula | Block A, Mol-Copula |
-| dependence_regularized_copula | Selected Block B, later Dep-Copula |
-
-These mappings document identities only. Reference formulae follow the
-analytical interval transport marginal.inc and the frozen application kernels.
 Synthetic checks in tests/test_population_contracts.py cover alignment,
 ties, boundaries, the hurdle and both assignment streams.
 

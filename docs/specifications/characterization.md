@@ -98,8 +98,7 @@ def velocity(root, axes, rows, knot):
 ```
 
 See tests/test_characterization.py for synthetic generation, reopening,
-nonuniform derivatives and independent statistical calculations. The
-experiment-specific reader retains its original benchmark layout separately.
+nonuniform derivatives and independent statistical calculations.
 
 ## Population discrepancy
 

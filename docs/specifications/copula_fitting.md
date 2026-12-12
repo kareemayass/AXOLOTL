@@ -132,23 +132,6 @@ plus the analytical pass. Panel probes repeat full correlation calculations.
 The checks assess supplied populations and directions only. Monte Carlo
 uncertainty describes temporal sampling. It excludes training and donor variation.
 
-## Archived settings, for reference only
-
-The production rank run used eight updates, 64 strata, PCG64
-[20261210,7831,j], saves 1/4/8 and step 0.654449 except NTM
-0.628284721567701 and COL1A1 0.6806136557427759. Independent verification used
-four paired 64-stratum repetitions with PCG64 [20261210,7833,j]. Block B used seed 731,
-eight components per side, sketch 16, first archived 2,048-draw panel,
-donor-balanced within-donor endpoint correlations and all eligible pairs.
-The grid was 0, .125, .25, .5, .75, .875, 1 with midpoint bisection.
-Weights were (.1,.1,1), three updates maximum, steps (.01,.002,.0004,.00008),
-gradient stop 1e−12, floor 1e−14 and median fraction .1. Trace limits
-were [.95,1.05], variance L1/trace ≤ .10, excursion RMS ratio ≤ 1.05,
-motion ratio ≤ 1.05, training drop 1e−8 and refined dependence drop 1e−6.
-Velocity probes used steps 1e−6 through 1e−9 by decades, early stop .001,
-velocity limit .02 and CDF limit 2e−6. Original probe identities, sampling
-streams, time budgets and production scheduling remain external.
-
 ## Software verification
 
 Run the following from the checkout with the reviewed interpreter.

@@ -6,9 +6,6 @@ record method identities. [Copula fitting](copula_fitting.md) and
 [encoder-induced paths](paths.md) are distinct approaches. Neither a low
 path energy nor marginal agreement establishes biological validity.
 
-The development protocols record [distributional fidelity](molecular_fidelity_experiment.md),
-[mechanistic comparisons](copula_mechanisms_experiment.md) and
-[continuous characterization](molecular_dynamics_experiment.md).
 Historical results remain tied to their original source and configurations.
 
 ## Geometry feasibility evidence

@@ -9,12 +9,16 @@ import numpy as np
 import torch
 from scipy.sparse import coo_matrix
 from scipy.spatial.distance import cdist
+from scipy.stats import wasserstein_distance
 
 from axolotl.characterization.dynamics import (
+    chord_rms,
     coherence,
     derivative,
     distinct_neighbours,
     geometry,
+    neighbour_indices,
+    random_pairs,
     refinement,
     transverse_velocity,
     verify_derivative,
@@ -241,3 +245,95 @@ class CharacterizationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 save(root / "bad", replace(axes, features=("y", "x")), columns())
             self.assertFalse((root / "bad" / "complete").exists())
+
+    def test_against_scalar_estimators(self):
+        rng = np.random.default_rng(42)
+        x, y = [rng.integers(0, 6, (18, 4)).astype(float) for _ in range(2)]
+        scale = np.array([1.0, 2.0, 3.0, 4.0])
+        s, d = compare(
+            x,
+            y,
+            scale=scale,
+            features=tuple("abcd"),
+            reference_features=tuple("abcd"),
+            weights=None,
+            neighbours=15,
+        )
+        a, b = x / scale, y / scale
+        ab = np.linalg.norm(a[:, None] - b, axis=2)
+        within = [np.linalg.norm(z[:, None] - z, axis=2).mean() for z in (a, b)]
+        self.assertAlmostEqual(s["energy"], 2 * ab.mean() - sum(within))
+        np.testing.assert_allclose(
+            d["gene_w1"], [wasserstein_distance(u, v) for u, v in zip(a.T, b.T, strict=True)]
+        )
+        self.assertAlmostEqual(s["variance_ratio"], a.var(0).sum() / b.var(0).sum())
+        self.assertAlmostEqual(
+            s["support90"], np.quantile(np.sort(ab, axis=1)[:, :15].mean(1), 0.9)
+        )
+        self.assertAlmostEqual(s["coverage50"], np.median(np.sort(ab, axis=0)[:15].mean(0)))
+        self.assertAlmostEqual(s["total_w1"], wasserstein_distance(x.sum(1), y.sum(1)))
+        self.assertAlmostEqual(
+            s["zero_w1"], wasserstein_distance((x == 0).mean(1), (y == 0).mean(1))
+        )
+        with self.assertRaises(ValueError):
+            compare(
+                x,
+                np.zeros_like(y),
+                scale=scale,
+                features=tuple("abcd"),
+                reference_features=tuple("abcd"),
+                weights=None,
+                neighbours=None,
+            )
+
+    def test_conditioning_and_signed_programme_variance(self):
+        x = np.array(
+            [[1.0, 3.0, 7.0], [3.0, 1.0, 7.0], [7.0, 9.0, 7.0], [8.0, 8.0, 7.0], [9.0, 7.0, 7.0]]
+        )
+        labels = np.array([0, 0, 1, 1, 1])
+        scale = np.array([2.0, 3.0, 4.0])
+        c = covariance(x / scale, labels)
+        expected = sum(
+            np.cov(x[labels == i].T, bias=True) * np.sum(labels == i) / len(x) for i in [0, 1]
+        )
+        np.testing.assert_allclose(c * np.outer(scale, scale), expected, atol=1e-14)
+        self.assertTrue(np.isnan(association(c)[2]).all())
+        raw = c[:2, :2] * np.outer(scale[:2], scale[:2])
+        diag, cross, total = raw.trace(), 2 * raw[0, 1], raw.sum()
+        self.assertGreater(diag, 0)
+        self.assertAlmostEqual(cross, -diag)
+        self.assertAlmostEqual(total, 0)
+        np.testing.assert_allclose(covariance(x), np.cov(x.T, bias=True))
+        with self.assertRaises(ValueError):
+            covariance(x, labels[:-1])
+
+    def test_midpoint_chord_inside_endpoint_range(self):
+        x = np.array([[0.25, 1.0], [1.0, 2.0]])
+        chord = np.array([[0.5, 1.0], [1.0, 2.0]])
+        np.testing.assert_allclose(chord_rms(x, chord, np.array([0.5, 1.0])), [0.5 / np.sqrt(2), 0])
+
+    def test_nested_nonuniform_grid_and_stationary_directions(self):
+        levels = [np.linspace(0, 1, n) ** 2 for n in (7, 13, 25)]
+        self.assertEqual([len(g) for g in levels], [7, 13, 25])
+        for grid in levels:
+            for i, t in enumerate(grid):
+                v, _ = derivative(
+                    grid, i, lambda k, grid=grid: np.array([[grid[k] ** 2, grid[k]], [4.0, 4.0]])
+                )
+                np.testing.assert_allclose(v, [[2 * t, 1.0], [0.0, 0.0]], atol=2e-14)
+        c = np.array([[1.0, 0.0], [0.0, 0.0]])
+        stats, u, trans = geometry(c, c, np.zeros(2), np.zeros(2))
+        self.assertEqual(stats["cosine"][0], 1)
+        self.assertTrue(np.isnan(u[1]).all())
+        self.assertTrue(np.isnan(trans).all())
+        np.testing.assert_array_equal(coherence(trans, np.array([[1], [0]]))[1], [0, 0])
+
+    def test_distinct_edge_ties_and_controls(self):
+        x = np.array([[0.0], [0.0], [1.0], [2.0]])
+        pairs = neighbour_indices(x, 2, block=1)
+        np.testing.assert_array_equal(pairs[2], [0, 1])
+        self.assertFalse((pairs == np.arange(4)[:, None]).any())
+        r = random_pairs(4, 2, 32)
+        np.testing.assert_array_equal(r, random_pairs(4, 2, 32))
+        self.assertTrue(np.all(r[:, 0] != r[:, 1]))
+        self.assertFalse((r == np.arange(4)[:, None]).any())

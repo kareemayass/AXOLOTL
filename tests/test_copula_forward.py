@@ -170,3 +170,61 @@ class ForwardTests(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             changed.prepare(fit.method, "f0", xi, noise, fitted=fit)
+
+    def test_fixed_synthetic_midpoints_and_odd_mode(self):
+        # Explicit edge assignments isolate the numerical reference from any RNG.
+        xi = np.array(
+            [0.017395854095860197, 0.15555457911687864, 0.9069817158532668, 0.7381578779544907]
+        )
+        noise = np.array(
+            [-0.4284202315292711, -0.14918522388654865, 0.11429455188833548, -0.5074244730901243]
+        )
+        w = torch.tensor([0.1, 0.2, 0.3, 0.4], dtype=torch.float64)
+        ids = tuple("abcd")
+        x = ExpressionPopulation(w.new_tensor([[0], [0], [1], [2]]), ids, ("f",), w)
+        y = replace(x, expression=w.new_tensor([[0], [1], [2], [1]]))
+        support = CouplingSupport.from_coupling(coo_matrix(np.diag(w.numpy())), ids, ids)
+        pair = PopulationPair(x, x, support, 1e-12)
+        rank = FittedFeature(
+            "rank_energy_copula", "f", pair.fingerprint("f"), np.linspace(0, 0.2, 36)
+        )
+        path = pair.prepare(rank.method, "f", xi, noise, fitted=rank)
+        expected = [0.0, 0.0, 1.0039944566212369, 1.9994992916786412]
+        for cdf in (direct, self.cdf):
+            np.testing.assert_allclose(path.evaluate(0.5, cdf), expected, rtol=0, atol=1e-12)
+
+        pair = PopulationPair(x, y, support, 1e-12)
+        opts = dict(scale=1.0, context=np.zeros((4, 16)))
+        theta = np.zeros((52, 2))
+
+        def prepare():
+            fit = FittedFeature(
+                "dependence_regularized_copula",
+                "f",
+                pair.fingerprint("f", **opts),
+                theta.copy(),
+                assignment_digest(xi, noise),
+            )
+            return pair.prepare(fit.method, "f", xi, noise, fitted=fit, **opts)
+
+        base = pair.prepare("expression_anchored_copula", "f", xi, noise, scale=1.0).evaluate(
+            0.5, self.cdf
+        )
+        np.testing.assert_allclose(
+            base, [0.0, 0.0, 1.7555184907754762, 0.8453069723193491], atol=1e-12, rtol=0
+        )
+        np.testing.assert_array_equal(prepare().evaluate(0.5, self.cdf), base)
+        theta[:, 0] = np.linspace(-1, 1, 52)
+        even = prepare()
+        theta[:, 1] = np.linspace(-100, 100, 52)
+        both = prepare()
+        for path in (even, both):
+            np.testing.assert_allclose(
+                path.evaluate(0.5, self.cdf),
+                [0.0, 0.0, 1.0006557253827193, 1.353672164277993],
+                atol=1e-12,
+                rtol=0,
+            )
+        self.assertGreater(
+            np.max(abs(even.evaluate(0.25, self.cdf) - both.evaluate(0.25, self.cdf))), 0
+        )
